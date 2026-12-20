@@ -1772,7 +1772,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} onDuplicate={(id) => { const source = plots.find((item) => item.id === id); if (source) persistPlots([...plots, duplicatePlotCopy(source)]); }} onCreateExample={() => { const example = examplePlots[0]; persistPlots([...plots, duplicatePlotCopy({ ...example, title: "Launch my first product", startDate: todayISO(), milestones: example.milestones.map((item) => ({ ...item, date: item.date ? sampleDate(7) : undefined })) })]); }} />} />
+        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} onDuplicate={(id) => { const source = plots.find((item) => item.id === id); if (source) persistPlots([...plots, duplicatePlotCopy(source)]); }} onCreateExample={() => { const example = examplePlots[0]; persistPlots([...plots, { ...example, id: `example-${Date.now()}`, title: "Launch my first product", startDate: todayISO(), milestones: example.milestones.map((item, index) => ({ ...item, id: crypto.randomUUID(), date: sampleDate(index * 7) })) }]); }} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
