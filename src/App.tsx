@@ -1555,12 +1555,14 @@ function NotFound() {
 
 function App() {
   const [plots, setPlots] = useState<Plotline[]>(loadPlots);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(plots));
+      setStorageWarning(null);
     } catch {
-      // Storage can be full or blocked (private mode). The app keeps working in memory.
+      setStorageWarning("Your browser is not saving Plotline changes. They will be lost when this tab closes. Download a backup if you can.");
     }
   }, [plots]);
 
@@ -1572,6 +1574,11 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <Header />
+      {storageWarning && (
+        <div role="alert" className="border-b-2 border-ink bg-pink px-bar py-3 text-sm font-semibold">
+          {storageWarning}
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
