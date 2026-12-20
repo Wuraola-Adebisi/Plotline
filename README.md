@@ -43,6 +43,6 @@ React 19, TypeScript, Vite, React Router, Tailwind CSS v4 and lucide-react. Desi
 
 Deployed on Vercel. `vercel.json` rewrites client-side routes to `index.html`, allowing direct visits and refreshes on application routes.
 
-The homepage has static title, description, canonical, Open Graph and Twitter metadata in `index.html`. The React app updates route metadata after navigation. Set `VITE_SITE_URL` at build time if deploying to a different canonical domain. The sitemap intentionally lists only the public homepage and legal pages; personal plot routes and the create/library screens are marked noindex by the app.
+The homepage has static title, description, canonical, Open Graph and Twitter metadata in `index.html`. The React app updates route metadata after navigation. Set `VITE_SITE_URL` at build time if deploying to a different canonical domain. The sitemap lists only the public homepage. Personal plot routes, create/library screens and legal routes are marked noindex until they have crawler-visible static HTML.
 
 Note: this is a client-rendered Vite application. Search and social crawlers that do not execute JavaScript will only see the static homepage metadata on client-side routes. Full per-route crawler-visible metadata requires prerendering or server-side rendering.
