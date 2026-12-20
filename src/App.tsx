@@ -888,7 +888,7 @@ function LegalPage({ type }: { type: "privacy" | "terms" }) {
   const doc = legalDocs[type];
   return (
     <main className={cn(pagePad, "min-h-[calc(100vh_-_140px)]")}>
-      <Seo title={doc.seoTitle} description={doc.description} indexable />
+      <Seo title={doc.seoTitle} description={doc.description} />
       <Link to="/" className={backLink}><ArrowLeft size={16} /> Back home</Link>
       <h1 className={cn(pageH1, "mt-8")}>{doc.title}</h1>
       <p className="mt-4 text-sm text-ink/65">Last updated December 20, 2026</p>
