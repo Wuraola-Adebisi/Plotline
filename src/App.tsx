@@ -7,12 +7,17 @@ import {
   CalendarDays,
   Check,
   Circle,
+  Copy,
+  Download,
   ChevronDown,
   ChevronUp,
   GripVertical,
   Lock,
   Plus,
+  Pencil,
+  Search,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   BrowserRouter,
@@ -215,6 +220,45 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+
+function downloadPlotMarkdown(plot: Plotline) {
+  const lines = [
+    `# ${plot.title}`,
+    "",
+    plot.description || "",
+    "",
+    `Started: ${formatDate(plot.startDate)}`,
+    "",
+    "## Milestones",
+    "",
+    ...plot.milestones.map((milestone, index) => {
+      const marker = milestone.status === "complete" ? "x" : " ";
+      const date = milestone.date ? ` — ${formatDate(milestone.date)}` : "";
+      const note = milestone.note ? `\n  ${milestone.note}` : "";
+      return `${index + 1}. [${marker}] ${milestone.title}${date}${note}`;
+    }),
+    "",
+    "Exported from Plotline.",
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${slugify(plot.title) || "plot"}.md`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function duplicatePlotCopy(plot: Plotline): Plotline {
+  return {
+    ...plot,
+    id: `${slugify(plot.title) || "plot"}-copy-${crypto.randomUUID()}`,
+    title: `${plot.title} (copy)`,
+    milestones: plot.milestones.map((milestone) => ({ ...milestone, id: crypto.randomUUID() })),
+  };
+}
 
 const linkText = "text-sm font-semibold";
 const textLink = cn(linkText, "inline-flex items-center gap-1.5 py-2.5 underline underline-offset-4 hover:no-underline");
@@ -1201,9 +1245,20 @@ function MiniPath({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-function Plots({ plots, onImport }: { plots: Plotline[]; onImport: (incoming: Plotline[]) => void }) {
+function Plots({
+  plots,
+  onImport,
+  onDuplicate,
+  onCreateExample,
+}: {
+  plots: Plotline[];
+  onImport: (incoming: Plotline[]) => void;
+  onDuplicate: (id: string) => void;
+  onCreateExample: () => void;
+}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [query, setQuery] = useState("");
 
   const exportBackup = () => {
     if (plots.length === 0) return;
@@ -1256,9 +1311,15 @@ function Plots({ plots, onImport }: { plots: Plotline[]; onImport: (incoming: Pl
     }
   };
 
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const filteredPlots = plots.filter((plot) =>
+    [plot.title, plot.description || "", ...plot.milestones.flatMap((item) => [item.title, item.note || ""])]
+      .some((value) => value.toLocaleLowerCase().includes(normalizedQuery)),
+  );
+
   return (
     <main className={pagePad}>
-      <Seo title="Your plots — Plotline" description="See and continue the chapters you have mapped in Plotline." />
+      <Seo title="Your plots — Plotline" description="Find, continue and organise the chapters you have mapped in Plotline." />
       <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className={pageH1}>Your plots</h1>
@@ -1288,44 +1349,66 @@ function Plots({ plots, onImport }: { plots: Plotline[]; onImport: (incoming: Pl
           </div>
           <div>
             <h2 className="font-display text-3xl font-bold tracking-[-.03em]">No plots yet</h2>
-            <p className="mt-2 max-w-[44ch] text-ink/75">Start with one chapter. You can reorder it and move the marker as things change.</p>
+            <p className="mt-2 max-w-[44ch] text-ink/75">Start from scratch or open an example to see how a path can take shape. You can change every part of it.</p>
           </div>
-          <Link to="/create" className={btnDark}>Create your first plot <ArrowRight size={18} /></Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/create" className={btnDark}>Create your first plot <ArrowRight size={18} /></Link>
+            <button type="button" className={cn(btn, "bg-lime")} onClick={onCreateExample}>Try an example plot</button>
+          </div>
+          <p className="max-w-[56ch] text-sm text-ink/60">The example is copied into this browser. It does not connect to an account or upload your information.</p>
         </div>
       ) : (
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {plots.map((plot) => {
-            const complete = plot.milestones.filter((item) => item.status === "complete").length;
-            const total = plot.milestones.length;
-            const current = plot.milestones.find((item) => item.status === "current");
-            const done = total > 0 && complete === total;
-            return (
-              <Link
-                to={`/plot/${plot.id}`}
-                className="group flex flex-col gap-6 border-2 border-ink bg-cream p-6 transition-shadow duration-200 hover:shadow-[6px_6px_0_var(--color-ink)]"
-                key={plot.id}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className={cn("border-2 border-ink px-2 py-0.5 text-xs font-semibold", done ? "bg-orange text-cream" : current ? "bg-lime" : "bg-paper")}>
-                    {done ? "Complete" : current ? "In progress" : "Not started"}
-                  </span>
-                  <ArrowUpRight size={18} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-                <div>
-                  <h2 className="font-display text-[length:clamp(26px,2.6vw,34px)] leading-[1.02] font-bold tracking-[-.04em] [overflow-wrap:anywhere]">{plot.title}</h2>
-                  <p className="mt-2 line-clamp-2 text-ink/70">{plot.description || "A chapter worth giving a shape to."}</p>
-                </div>
-                <div className="mt-auto space-y-3">
-                  <MiniPath milestones={plot.milestones} />
-                  <div className="flex items-baseline justify-between gap-4 text-sm">
-                    <span className="min-w-0 truncate font-semibold">{done ? "All milestones done" : current ? `Now: ${current.title}` : "No milestone is current"}</span>
-                    <span className="flex-none text-ink/65">{complete} of {total}</span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        <>
+          <label className="mt-10 flex max-w-[560px] items-center gap-3 border-2 border-ink bg-cream px-4 focus-within:shadow-[4px_4px_0_var(--color-ink)]">
+            <Search size={19} className="flex-none text-ink/60" aria-hidden="true" />
+            <span className="sr-only">Search plots</span>
+            <input className="min-h-12 w-full bg-transparent py-2 outline-none placeholder:text-ink/50" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search plots, milestones and notes" />
+            {query && <button type="button" className="grid size-8 flex-none place-items-center" onClick={() => setQuery("")} aria-label="Clear search"><X size={17} /></button>}
+          </label>
+          <p className="mt-3 text-sm text-ink/60" aria-live="polite">{normalizedQuery ? `${filteredPlots.length} of ${plots.length} plots match “${query.trim()}”.` : "Search across plot names, descriptions, milestones and notes."}</p>
+          {filteredPlots.length === 0 ? (
+            <div className="mt-8 border-2 border-dashed border-ink p-8">
+              <h2 className="font-display text-2xl font-bold">No matching plots</h2>
+              <p className="mt-2 text-ink/70">Try another word or clear your search.</p>
+              <button type="button" className={cn(btn, "mt-5")} onClick={() => setQuery("")}>Clear search</button>
+            </div>
+          ) : (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {filteredPlots.map((plot) => {
+                const complete = plot.milestones.filter((item) => item.status === "complete").length;
+                const total = plot.milestones.length;
+                const current = plot.milestones.find((item) => item.status === "current");
+                const done = total > 0 && complete === total;
+                return (
+                  <article className="group flex flex-col border-2 border-ink bg-cream transition-shadow duration-200 hover:shadow-[6px_6px_0_var(--color-ink)]" key={plot.id}>
+                    <Link to={`/plot/${plot.id}`} className="flex flex-1 flex-col gap-6 p-6">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className={cn("border-2 border-ink px-2 py-0.5 text-xs font-semibold", done ? "bg-orange text-cream" : current ? "bg-lime" : "bg-paper")}>
+                          {done ? "Complete" : current ? "In progress" : "Not started"}
+                        </span>
+                        <ArrowUpRight size={18} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </div>
+                      <div>
+                        <h2 className="font-display text-[length:clamp(26px,2.6vw,34px)] leading-[1.02] font-bold tracking-[-.04em] [overflow-wrap:anywhere]">{plot.title}</h2>
+                        <p className="mt-2 line-clamp-2 text-ink/70">{plot.description || "A chapter worth giving a shape to."}</p>
+                      </div>
+                      <div className="mt-auto space-y-3">
+                        <MiniPath milestones={plot.milestones} />
+                        <div className="flex items-baseline justify-between gap-4 text-sm">
+                          <span className="min-w-0 truncate font-semibold">{done ? "All milestones done" : current ? `Now: ${current.title}` : "No milestone is current"}</span>
+                          <span className="flex-none text-ink/65">{complete} of {total}</span>
+                        </div>
+                      </div>
+                    </Link>
+                    <div className="flex justify-end border-t border-line px-5 py-2">
+                      <button type="button" className="inline-flex min-h-9 items-center gap-2 px-2 text-sm font-semibold underline-offset-4 hover:underline" onClick={() => onDuplicate(plot.id)}><Copy size={15} /> Duplicate</button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </main>
   );
@@ -1345,6 +1428,8 @@ function PlotPage({
   const plot = plots.find((item) => item.id === id);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  const [milestoneEditor, setMilestoneEditor] = useState<{ id?: string; title: string; date: string; note: string } | null>(null);
+  const [plotEditor, setPlotEditor] = useState<{ title: string; description: string; startDate: string } | null>(null);
 
   const progress = useMemo(() => {
     if (!plot?.milestones.length) return 0;
@@ -1405,6 +1490,33 @@ function PlotPage({
     onUpdate({ ...plot, milestones: next });
   };
 
+  const savePlotDetails = () => {
+    if (!plotEditor || !plotEditor.title.trim()) return;
+    onUpdate({ ...plot, title: plotEditor.title.trim(), description: plotEditor.description.trim(), startDate: plotEditor.startDate });
+    setPlotEditor(null);
+  };
+
+  const deleteMilestone = () => {
+    if (!milestoneEditor?.id || !window.confirm("Delete this milestone?")) return;
+    const removed = plot.milestones.find((item) => item.id === milestoneEditor.id);
+    const next = plot.milestones.filter((item) => item.id !== milestoneEditor.id);
+    if (removed?.status === "current") {
+      const nextUpcoming = next.findIndex((item) => item.status === "upcoming");
+      if (nextUpcoming >= 0) next[nextUpcoming] = { ...next[nextUpcoming], status: "current" };
+    }
+    onUpdate({ ...plot, milestones: next });
+    setMilestoneEditor(null);
+  };
+
+  const saveMilestone = () => {
+    if (!milestoneEditor || !milestoneEditor.title.trim()) return;
+    const nextMilestones = milestoneEditor.id
+      ? plot.milestones.map((item) => item.id === milestoneEditor.id ? { ...item, title: milestoneEditor.title.trim(), date: milestoneEditor.date || undefined, note: milestoneEditor.note.trim() || undefined } : item)
+      : [...plot.milestones, { id: crypto.randomUUID(), title: milestoneEditor.title.trim(), date: milestoneEditor.date || undefined, note: milestoneEditor.note.trim() || undefined, status: "upcoming" as const }];
+    onUpdate({ ...plot, milestones: nextMilestones });
+    setMilestoneEditor(null);
+  };
+
   const deletePlot = () => {
     if (window.confirm(`Delete "${plot.title}"?`)) {
       onDelete(plot.id);
@@ -1441,6 +1553,9 @@ function PlotPage({
               <p className="mt-2 text-ink/70">Select a milestone to change where you are. Use the arrows to reorder, or drag the handle on a computer.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => setMilestoneEditor({ title: "", date: "", note: "" })}><Plus size={16} /> Add milestone</button>
+              <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => downloadPlotMarkdown(plot)}><Download size={16} /> Export .md</button>
+              <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => setPlotEditor({ title: plot.title, description: plot.description || "", startDate: plot.startDate })}><Pencil size={15} /> Edit details</button>
               <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Rework my path</button>
               <button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/60 hover:text-[#b00020]" onClick={deletePlot}><Trash2 size={15} /> Delete plot</button>
             </div>
@@ -1535,6 +1650,7 @@ function PlotPage({
                     </button>
 
                     <div className="flex items-center gap-[5px] px-5 pb-3.5 md:p-0 md:pr-[22px]">
+                      <button type="button" className="grid size-[30px] place-items-center border border-line bg-paper text-ink transition hover:border-ink hover:bg-lime" onClick={() => setMilestoneEditor({ id: milestone.id, title: milestone.title, date: milestone.date || "", note: milestone.note || "" })} aria-label={`Edit ${milestone.title}`}><Pencil size={14} /></button>
                       <span
                         className="hidden size-[30px] cursor-grab place-items-center opacity-50 transition-opacity hover:opacity-100 active:cursor-grabbing pointer-fine:grid"
                         draggable
@@ -1579,6 +1695,32 @@ function PlotPage({
         <p className="flex items-center gap-3 font-semibold"><ArrowDownRight size={28} className="text-blue" /> Progress does not need to be linear.</p>
         <Link to="/create" className={btnDark}>Start another chapter <Plus size={18} /></Link>
       </section>
+      {plotEditor && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPlotEditor(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="plot-dialog-title" className="my-8 w-full max-w-[560px] border-2 border-ink bg-paper p-6 shadow-[8px_8px_0_var(--color-lime)] sm:p-8">
+            <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.12em] text-ink/60">Plot details</p><h2 id="plot-dialog-title" className="mt-2 font-display text-3xl font-bold tracking-[-.04em]">Update this chapter.</h2></div><button type="button" className="grid size-10 flex-none place-items-center border-2 border-ink bg-cream" onClick={() => setPlotEditor(null)} aria-label="Close editor"><X size={18} /></button></div>
+            <div className="mt-7 space-y-5">
+              <label className="block"><span className={labelText}>Chapter name</span><input autoFocus className={field} value={plotEditor.title} onChange={(event) => setPlotEditor({ ...plotEditor, title: event.target.value })} /></label>
+              <label className="block"><span className={labelText}>Description <span className="font-normal text-ink/60">(optional)</span></span><textarea rows={3} className={field} value={plotEditor.description} onChange={(event) => setPlotEditor({ ...plotEditor, description: event.target.value })} /></label>
+              <label className="block"><span className={labelText}>Starting point</span><input type="date" className={dateInput} value={plotEditor.startDate} onChange={(event) => setPlotEditor({ ...plotEditor, startDate: event.target.value })} /></label>
+            </div>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" className={cn(btn, "min-h-10")} onClick={() => setPlotEditor(null)}>Cancel</button><button type="button" className={cn(btnDark, "min-h-10")} disabled={!plotEditor.title.trim()} onClick={savePlotDetails}><Check size={16} /> Save changes</button></div>
+          </section>
+        </div>
+      )}
+      {milestoneEditor && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setMilestoneEditor(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title" className="my-8 w-full max-w-[560px] border-2 border-ink bg-paper p-6 shadow-[8px_8px_0_var(--color-lime)] sm:p-8">
+            <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.12em] text-ink/60">{milestoneEditor.id ? "Edit milestone" : "New milestone"}</p><h2 id="milestone-dialog-title" className="mt-2 font-display text-3xl font-bold tracking-[-.04em]">{milestoneEditor.id ? "Change this moment." : "Add a moment to the path."}</h2></div><button type="button" className="grid size-10 flex-none place-items-center border-2 border-ink bg-cream" onClick={() => setMilestoneEditor(null)} aria-label="Close editor"><X size={18} /></button></div>
+            <div className="mt-7 space-y-5">
+              <label className="block"><span className={labelText}>Milestone name</span><input autoFocus className={field} value={milestoneEditor.title} onChange={(event) => setMilestoneEditor({ ...milestoneEditor, title: event.target.value })} placeholder="What needs to happen?" /></label>
+              <label className="block"><span className={labelText}>Date <span className="font-normal text-ink/60">(optional)</span></span><input type="date" className={dateInput} value={milestoneEditor.date} onChange={(event) => setMilestoneEditor({ ...milestoneEditor, date: event.target.value })} /></label>
+              <label className="block"><span className={labelText}>Note <span className="font-normal text-ink/60">(optional)</span></span><textarea rows={3} className={field} value={milestoneEditor.note} onChange={(event) => setMilestoneEditor({ ...milestoneEditor, note: event.target.value })} placeholder="Add context or a reminder." /></label>
+            </div>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between"><div>{milestoneEditor.id && <button type="button" className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-[#a00020] underline-offset-4 hover:underline" onClick={deleteMilestone}><Trash2 size={15} /> Delete milestone</button>}</div><div className="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" className={cn(btn, "min-h-10")} onClick={() => setMilestoneEditor(null)}>Cancel</button><button type="button" className={cn(btnDark, "min-h-10")} disabled={!milestoneEditor.title.trim()} onClick={saveMilestone}><Check size={16} /> Save milestone</button></div></div>
+          </section>
+        </div>
+      )}
       {aiOpen && (
         <PlotlineAIMockup
           mode="replan"
@@ -1663,7 +1805,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} />} />
+        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} onDuplicate={(id) => { const source = plots.find((item) => item.id === id); if (source) persistPlots([...plots, duplicatePlotCopy(source)]); }} onCreateExample={() => { const example = examplePlots[0]; persistPlots([...plots, { ...example, id: `example-${Date.now()}`, title: "Launch my first product", startDate: todayISO(), milestones: example.milestones.map((item, index) => ({ ...item, id: crypto.randomUUID(), date: sampleDate(index * 7) })) }]); }} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
