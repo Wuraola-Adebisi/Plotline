@@ -262,6 +262,7 @@ export default function PlotlineAIMockup({
       }}
     >
       <section
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="plotline-ai-heading"
