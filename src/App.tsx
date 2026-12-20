@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -1116,7 +1116,61 @@ function MiniPath({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-function Plots({ plots }: { plots: Plotline[] }) {
+function Plots({ plots, onImport }: { plots: Plotline[]; onImport: (incoming: Plotline[]) => void }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [backupFeedback, setBackupFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+
+  const exportBackup = () => {
+    if (plots.length === 0) return;
+    const backup = {
+      format: "plotline-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      plots,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `plotline-backup-${todayISO()}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setBackupFeedback({ kind: "success", text: "Backup downloaded. Keep the file somewhere private and safe." });
+  };
+
+  const importBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("This backup is larger than 2 MB.");
+      const parsed: unknown = JSON.parse(await file.text());
+      const incoming = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && "plots" in parsed
+          ? (parsed as { plots?: unknown }).plots
+          : null;
+      if (!Array.isArray(incoming) || incoming.length === 0 || !incoming.every(isPlot)) {
+        throw new Error("This file does not contain a valid Plotline backup.");
+      }
+      onImport(incoming);
+      setBackupFeedback({
+        kind: "success",
+        text: `${incoming.length} ${incoming.length === 1 ? "plot" : "plots"} restored. Matching plot IDs were updated; other plots were kept.`,
+      });
+    } catch (error) {
+      setBackupFeedback({
+        kind: "error",
+        text: error instanceof Error ? error.message : "The backup could not be read.",
+      });
+    } finally {
+      input.value = "";
+    }
+  };
+
   return (
     <main className={pagePad}>
       <Seo title="Your plots — Plotline" description="See and continue the chapters you have mapped in Plotline." />
@@ -1125,8 +1179,18 @@ function Plots({ plots }: { plots: Plotline[] }) {
           <h1 className={pageH1}>Your plots</h1>
           <p className={cn(leadText, "mt-4")}>{plots.length === 0 ? "Nothing here yet." : `${plots.length} ${plots.length === 1 ? "plot" : "plots"} saved in this browser.`}</p>
         </div>
-        <Link to="/create" className={btnDark}><Plus size={18} /> New plot</Link>
+        <div className="flex flex-wrap gap-3">
+          <input ref={fileInputRef} type="file" accept="application/json,.json" className="sr-only" onChange={importBackup} aria-label="Choose a Plotline backup file" />
+          <button type="button" className={cn(btn, "min-h-10 px-3 text-sm")} onClick={exportBackup} disabled={plots.length === 0}>Download backup</button>
+          <button type="button" className={cn(btn, "min-h-10 px-3 text-sm")} onClick={() => fileInputRef.current?.click()}>Restore backup</button>
+          <Link to="/create" className={cn(btnDark, "min-h-10 px-3 text-sm")}><Plus size={18} /> New plot</Link>
+        </div>
       </div>
+      {backupFeedback && (
+        <p role={backupFeedback.kind === "error" ? "alert" : "status"} className={cn("mt-5 border-2 border-ink p-3 text-sm", backupFeedback.kind === "error" ? "bg-pink" : "bg-lime")}>
+          {backupFeedback.text}
+        </p>
+      )}
 
       {plots.length === 0 ? (
         <div className="mt-12 flex flex-col items-start gap-8 border-2 border-dashed border-ink p-8 md:p-12">
@@ -1500,7 +1564,11 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} />} />
+        <Route path="/plots" element={<Plots plots={plots} onImport={(incoming) => setPlots((current) => {
+          const merged = new Map(current.map((plot) => [plot.id, plot]));
+          incoming.forEach((plot) => merged.set(plot.id, plot));
+          return Array.from(merged.values());
+        })} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />
