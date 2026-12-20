@@ -150,7 +150,8 @@ function loadPlots(): Plotline[] {
       const parsed: unknown = JSON.parse(saved);
       if (Array.isArray(parsed)) {
         const starter = examplePlots.find((plot) => plot.id === "moving-to-lagos");
-        return parsed.filter(isPlot).filter((plot) => {
+        const validPlots = parsed.filter(isPlot);
+        const migratedPlots = validPlots.filter((plot) => {
           const isUnmodifiedStarter = starter &&
             plot.id === starter.id &&
             plot.title === starter.title &&
@@ -159,6 +160,14 @@ function loadPlots(): Plotline[] {
             JSON.stringify(plot.milestones) === JSON.stringify(starter.milestones);
           return !isUnmodifiedStarter;
         });
+        if (migratedPlots.length !== validPlots.length) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedPlots));
+          } catch {
+            // The next attempted save will show a storage warning.
+          }
+        }
+        return migratedPlots;
       }
     }
   } catch {
@@ -1557,18 +1566,25 @@ function App() {
   const [plots, setPlots] = useState<Plotline[]>(loadPlots);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
-  useEffect(() => {
+  const persistPlots = (next: Plotline[]) => {
+    setPlots(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(plots));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setStorageWarning(null);
     } catch {
       setStorageWarning("Your browser is not saving Plotline changes. They will be lost when this tab closes. Download a backup if you can.");
     }
-  }, [plots]);
+  };
 
-  const createPlot = (plot: Plotline) => setPlots((current) => [...current, plot]);
-  const updatePlot = (plot: Plotline) => setPlots((current) => current.map((item) => item.id === plot.id ? plot : item));
-  const deletePlot = (id: string) => setPlots((current) => current.filter((item) => item.id !== id));
+  const createPlot = (plot: Plotline) => persistPlots([...plots, plot]);
+  const updatePlot = (plot: Plotline) => persistPlots(plots.map((item) => item.id === plot.id ? plot : item));
+  const deletePlot = (id: string) => persistPlots(plots.filter((item) => item.id !== id));
+  const importPlots = (incoming: Plotline[]) => {
+    const merged = new Map<string, Plotline>();
+    plots.forEach((plot) => merged.set(plot.id, plot));
+    incoming.forEach((plot) => merged.set(plot.id, plot));
+    persistPlots(Array.from(merged.values()));
+  };
 
   return (
     <BrowserRouter>
@@ -1582,12 +1598,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} onImport={(incoming) => setPlots((current) => {
-          const merged = new Map<string, Plotline>();
-          current.forEach((plot) => merged.set(plot.id, plot));
-          incoming.forEach((plot) => merged.set(plot.id, plot));
-          return Array.from(merged.values());
-        })} />} />
+        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />
