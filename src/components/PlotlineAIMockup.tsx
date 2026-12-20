@@ -99,7 +99,7 @@ function buildMockProposal(prompt: string, startDate: string): Proposal {
     title,
     description,
     startDate,
-    summary: "A first-pass plan based on your description. Adjust the milestones and dates to fit your actual circumstances.",
+    summary: "A starting suggestion based on built-in planning patterns. Adjust the milestones and dates to fit your actual circumstances.",
     assumptions: [
       "Dates are estimates. Adjust them to match your own schedule.",
       "The plan assumes you can make progress between each milestone.",
@@ -112,11 +112,17 @@ function buildMockProposal(prompt: string, startDate: string): Proposal {
 
 function buildMockReplan(prompt: string, plot: Plot): Proposal {
   const text = prompt.toLowerCase();
-  const shift = text.includes("earlier") || text.includes("sooner") || text.includes("deadline moved up")
-    ? -7
-    : text.includes("delay") || text.includes("later") || text.includes("more time") || text.includes("blocked")
-      ? 7
-      : 3;
+  const numberWords: Record<string, number> = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
+    seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  };
+  const duration = text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s*(day|week|month)s?\\b/);
+  const amount = duration ? Number(duration[1]) || numberWords[duration[1]] : 0;
+  const unitDays = duration?.[2] === "week" ? 7 : duration?.[2] === "month" ? 30 : 1;
+  const earlier = /\\b(earlier|sooner|deadline moved up|brought forward|moved forward)\\b/.test(text);
+  const later = /\\b(delay(?:ed)?|later|more time|blocked|pushed back|postponed|rescheduled|moved back|slipped)\\b/.test(text);
+  const direction = earlier ? -1 : 1;
+  const shift = amount > 0 ? amount * unitDays * direction : earlier ? -7 : later ? 7 : 3;
   const completed = plot.milestones.filter((item) => item.status === "complete");
   const remaining = plot.milestones.filter((item) => item.status !== "complete");
   const milestones = plot.milestones.map((item) => {
@@ -126,7 +132,7 @@ function buildMockReplan(prompt: string, plot: Plot): Proposal {
       ...item,
       date: adjustedDate,
       note: item.note
-        ? item.note + " · Timing updated"
+        ? item.note + " · Timing suggestion"
         : "Suggested timing adjustment",
     };
   });
@@ -257,6 +263,9 @@ export default function PlotlineAIMockup({
               <div className="mt-1 flex justify-between gap-3 text-xs text-ink/60">
                 <span>Be as specific as you like.</span><span>{prompt.length}/2000</span>
               </div>
+              <p className="mt-3 border-l-2 border-ink pl-3 text-sm text-ink/70">
+                Suggestions use built-in rules in this browser, not a connected AI model. Dates are estimates; check them before applying.
+              </p>
               {!replan && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <span className="w-full text-xs font-bold uppercase tracking-[.08em] text-ink/60">Try an example</span>
