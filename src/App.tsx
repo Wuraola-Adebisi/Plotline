@@ -17,6 +17,8 @@ import {
   Pencil,
   Search,
   Trash2,
+  Undo2,
+  Redo2,
   X,
 } from "lucide-react";
 import {
@@ -339,7 +341,7 @@ function ScrollToTop() {
   return null;
 }
 
-function Header() {
+function Header({ onUndo, onRedo, canUndo, canRedo, saveStatus }: { onUndo: () => void; onRedo: () => void; canUndo: boolean; canRedo: boolean; saveStatus: string }) {
   return (
     <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b-2 border-ink bg-paper px-bar md:h-[76px]">
       <Link to="/" className="group flex items-center gap-2.5 font-display text-[21px] font-extrabold tracking-[-1.2px] sm:text-2xl" aria-label="Plotline home">
@@ -347,7 +349,12 @@ function Header() {
         <span>plotline</span>
       </Link>
 
-      <nav className="flex items-center gap-3 md:gap-7" aria-label="Main navigation">
+      <nav className="flex items-center gap-2 md:gap-7" aria-label="Main navigation">
+        <div className="hidden items-center gap-1 sm:flex" aria-label="Edit history">
+          <button type="button" onClick={onUndo} disabled={!canUndo} className="grid size-9 place-items-center border border-line disabled:opacity-30" aria-label="Undo last change" title="Undo last change"><Undo2 size={16} /></button>
+          <button type="button" onClick={onRedo} disabled={!canRedo} className="grid size-9 place-items-center border border-line disabled:opacity-30" aria-label="Redo change" title="Redo change"><Redo2 size={16} /></button>
+        </div>
+        <span className="hidden text-xs text-ink/55 lg:inline" role="status" aria-live="polite">{saveStatus}</span>
         <NavLink
           to="/plots"
           className={({ isActive }) => cn(linkText, "py-2 underline-offset-[6px] hover:underline", isActive && "underline decoration-2")}
@@ -1772,16 +1779,60 @@ function NotFound() {
 function App() {
   const [plots, setPlots] = useState<Plotline[]>(loadPlots);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState("Saved in this browser");
+  const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
+  const historyRef = useRef<{ undo: Plotline[][]; redo: Plotline[][] }>({ undo: [], redo: [] });
 
-  const persistPlots = (next: Plotline[]) => {
+  const refreshHistoryState = () => setHistoryState({ canUndo: historyRef.current.undo.length > 0, canRedo: historyRef.current.redo.length > 0 });
+
+  const writeSnapshot = (next: Plotline[]) => {
     setPlots(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setStorageWarning(null);
+      setSaveStatus("Saved in this browser");
     } catch {
-      setStorageWarning("Your browser is not saving Plotline changes. They will be lost when this tab closes. Download a backup if you can.");
+      setSaveStatus("Not saved");
+      setStorageWarning("Your browser could not save these changes. They remain available in this tab for now. Download a backup before closing it.");
     }
   };
+
+  const persistPlots = (next: Plotline[]) => {
+    historyRef.current.undo.push(plots);
+    if (historyRef.current.undo.length > 40) historyRef.current.undo.shift();
+    historyRef.current.redo = [];
+    refreshHistoryState();
+    writeSnapshot(next);
+  };
+
+  const undo = () => {
+    const previous = historyRef.current.undo.pop();
+    if (!previous) return;
+    historyRef.current.redo.push(plots);
+    refreshHistoryState();
+    writeSnapshot(previous);
+  };
+
+  const redo = () => {
+    const next = historyRef.current.redo.pop();
+    if (!next) return;
+    historyRef.current.undo.push(plots);
+    refreshHistoryState();
+    writeSnapshot(next);
+  };
+
+  useEffect(() => {
+    const handleHistoryShortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isEditing = target?.matches("input, textarea, select, [contenteditable='true']");
+      if (isEditing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+      event.preventDefault();
+      if (event.shiftKey) redo();
+      else undo();
+    };
+    window.addEventListener("keydown", handleHistoryShortcut);
+    return () => window.removeEventListener("keydown", handleHistoryShortcut);
+  });
 
   const createPlot = (plot: Plotline) => persistPlots([...plots, plot]);
   const updatePlot = (plot: Plotline) => persistPlots(plots.map((item) => item.id === plot.id ? plot : item));
@@ -1796,7 +1847,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Header />
+      <Header onUndo={undo} onRedo={redo} canUndo={historyState.canUndo} canRedo={historyState.canRedo} saveStatus={saveStatus} />
       {storageWarning && (
         <div role="alert" className="border-b-2 border-ink bg-pink px-bar py-3 text-sm font-semibold">
           {storageWarning}
