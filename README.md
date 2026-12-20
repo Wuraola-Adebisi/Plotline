@@ -9,7 +9,7 @@ Plotline turns a major goal or life change into a visual path of meaningful mile
 - Plots are stored in the current browser using `localStorage`. There is no account, cloud sync or backend, so plots do not automatically move between browsers or devices.
 - The planning assistant uses built-in, browser-side rules. It is not connected to a generative AI model or external API.
 - Replanning preserves completed milestones. For unfinished milestones, it applies a suggested date adjustment based on the timing described by the user. Review all proposed dates before applying them.
-- Browser storage can be cleared by the user or browser. Keep an independent copy of information that must not be lost.
+- Browser storage can be cleared by the user or browser. Export a JSON backup from Your plots and restore it in another browser when needed. Keep backup files private and store an independent copy of information that must not be lost.
 
 ## Run locally
 
