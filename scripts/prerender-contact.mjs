@@ -10,12 +10,12 @@ const email = "contact@tryplotlinestudio.com";
 let html = await readFile(join("dist", "index.html"), "utf8");
 
 function replaceMeta(selector, replacement) {
-  const pattern = new RegExp("<meta\\\\s+[^>]*" + selector + "[^>]*>", "i");
+  const pattern = new RegExp("<meta\\s+[^>]*" + selector + "[^>]*>", "i");
   if (!pattern.test(html)) throw new Error("Could not find metadata tag: " + selector);
   html = html.replace(pattern, replacement);
 }
 
-html = html.replace(/<title>[^<]*<\\/title>/i, "<title>" + title + "</title>");
+html = html.replace(/<title>[^<]*<\/title>/i, "<title>" + title + "</title>");
 replaceMeta('name="description"', '<meta name="description" content="' + description + '" />');
 replaceMeta('name="robots"', '<meta name="robots" content="index, follow, max-image-preview:large" />');
 replaceMeta('property="og:title"', '<meta property="og:title" content="' + title + '" />');
@@ -23,7 +23,7 @@ replaceMeta('property="og:description"', '<meta property="og:description" conten
 replaceMeta('property="og:url"', '<meta property="og:url" content="' + canonicalUrl + '" />');
 replaceMeta('name="twitter:title"', '<meta name="twitter:title" content="' + title + '" />');
 replaceMeta('name="twitter:description"', '<meta name="twitter:description" content="' + description + '" />');
-html = html.replace(/<link rel="canonical" href="[^"]*"\\s*\\/>/i, '<link rel="canonical" href="' + canonicalUrl + '" />');
+html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, '<link rel="canonical" href="' + canonicalUrl + '" />');
 
 const contactSchema = {
   "@context": "https://schema.org",
@@ -39,15 +39,15 @@ const contactSchema = {
   },
 };
 html = html.replace(
-  /<script type="application\\/ld\\+json">[\\s\\S]*?<\\/script>/i,
-  '<script type="application/ld+json>\\n      ' + JSON.stringify(contactSchema, null, 2).replaceAll("\\n", "\\n      ") + '\\n    </script>',
+  /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
+  '<script type="application/ld+json">\n      ' + JSON.stringify(contactSchema, null, 2).replaceAll("\n", "\n      ") + '\n    </script>',
 );
 
 const fallback = '<main class="px-section py-[48px] md:py-[72px] min-h-[calc(100vh_-_140px)]">' +
   '<a href="/" class="inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">← Back home</a>' +
   '<section class="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.72fr)] lg:items-end lg:gap-16">' +
     '<div><span class="inline-flex border-2 border-ink bg-lime px-3 py-1.5 text-xs font-bold uppercase tracking-[.1em]">Get in touch</span>' +
-    '<h1 class="mt-6 max-w-[11ch] font-display text-[length:clamp(40px,6.5vw,84px)] font-extrabold leading-[.96] tracking-[-.05em]">Let\\'s talk about Plotline.</h1>' +
+    '<h1 class="mt-6 max-w-[11ch] font-display text-[length:clamp(40px,6.5vw,84px)] font-extrabold leading-[.96] tracking-[-.05em]">Let\'s talk about Plotline.</h1>' +
     '<p class="mt-6 max-w-[52ch] text-lg leading-relaxed text-ink/75">Have a question, spotted something that needs fixing, or want to share an idea? Send us an email. We read product feedback and enquiries at the address below.</p></div>' +
     '<div class="border-2 border-ink bg-orange p-6 sm:p-8"><span class="text-sm font-semibold">Email Plotline</span>' +
     '<a href="mailto:' + email + '?subject=Plotline%20enquiry" class="mt-3 block break-all font-display text-[clamp(22px,3vw,32px)] font-bold leading-tight tracking-[-.04em] underline decoration-2 underline-offset-4">' + email + '</a>' +
