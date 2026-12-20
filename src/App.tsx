@@ -119,8 +119,6 @@ const examplePlots: Plotline[] = [
   },
 ];
 
-const seedPlot = examplePlots[1];
-
 function isMilestone(value: unknown): value is Milestone {
   if (!value || typeof value !== "object") return false;
   const milestone = value as Partial<Milestone>;
