@@ -312,8 +312,8 @@ function Header() {
           <span className="hidden sm:inline">Your plots</span>
         </NavLink>
         <NavLink
-          to="/contact"
-          className={({ isActive }) => cn(linkText, "py-2 underline-offset-[6px] hover:underline", isActive && "underline decoration-2")}
+          to="/contact/"
+          className={({ isActive }) => cn("hidden sm:inline-flex", linkText, "py-2 underline-offset-[6px] hover:underline", isActive && "underline decoration-2")}
         >
           Contact
         </NavLink>
@@ -344,7 +344,7 @@ function Footer() {
             <Link to="/" className={footerLink}>Home</Link>
             <Link to="/plots" className={footerLink}>Your plots</Link>
             <Link to="/create" className={footerLink}>Create a plot</Link>
-            <Link to="/contact" className={footerLink}>Contact</Link>
+            <Link to="/contact/" className={footerLink}>Contact</Link>
           </nav>
           <nav className="flex flex-col items-start gap-3" aria-label="Legal">
             <h2 className="mb-1 text-sm font-semibold text-cream/55">Legal</h2>
