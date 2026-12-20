@@ -10,6 +10,8 @@ Plotline turns a major goal or life change into a visual path of meaningful mile
 - The planning assistant uses built-in, browser-side rules. It is not connected to a generative AI model or external API.
 - Replanning preserves completed milestones. For unfinished milestones, it applies a suggested date adjustment based on the timing described by the user. Review all proposed dates before applying them.
 - The plot library supports searching plot titles, descriptions, milestone names and notes, and duplicating a plot before experimenting.
+- Plot changes can be undone and redone (up to 40 recent changes per open session) with the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Undo history is session-only; JSON backups remain the durable recovery method.
+- Changes are written to browser storage immediately. The app reports when a save fails, but browser storage can still be cleared or unavailable.
 - Milestones can be added and edited from a plot timeline. A plot can also be exported as a readable Markdown file; the full library remains available as a versioned JSON backup.
 - Browser storage can be cleared by the user or browser. Export a JSON backup from Your plots and restore it in another browser when needed. Keep backup files private and store an independent copy of information that must not be lost.
 
