@@ -49,72 +49,95 @@ type Plotline = {
 const STORAGE_KEY = "plotline-data";
 
 
+function sampleDate(offsetDays: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Exact snapshot of the starter plot shipped before first-run data was corrected.
+const legacyStarterSnapshot: Plotline = {
+  id: "moving-to-lagos",
+  title: "Moving to Lagos",
+  description: "A simple path from decision to feeling properly settled.",
+  startDate: "2026-09-01",
+  milestones: [
+    { id: "move-1", title: "Find apartments", date: "2026-09-03", status: "complete" },
+    { id: "move-2", title: "Inspect apartments", date: "2026-09-10", status: "complete" },
+    { id: "move-3", title: "Pay deposit", date: "2026-09-18", status: "current" },
+    { id: "move-4", title: "Get the keys", date: "2026-09-28", status: "upcoming" },
+    { id: "move-5", title: "Move in", date: "2026-10-03", status: "upcoming" },
+    { id: "move-6", title: "Feel settled", date: "2026-10-17", status: "upcoming" },
+  ],
+};
+
 const examplePlots: Plotline[] = [
   {
     id: "launch-my-first-product",
     title: "Launch my first product",
     description: "From the first usable version to putting it in the world.",
-    startDate: "2026-09-08",
+    startDate: sampleDate(-30),
     milestones: [
-      { id: "launch-1", title: "Shape the idea", date: "2026-09-10", status: "complete" },
-      { id: "launch-2", title: "Build the MVP", date: "2026-09-22", status: "complete" },
-      { id: "launch-3", title: "Test with people", date: "2026-10-03", status: "current" },
-      { id: "launch-4", title: "Polish the launch", date: "2026-10-10", status: "upcoming" },
-      { id: "launch-5", title: "Put it live", date: "2026-10-17", status: "upcoming" },
-      { id: "launch-6", title: "See what happens", date: "2026-10-24", status: "upcoming" },
+      { id: "launch-1", title: "Shape the idea", date: sampleDate(-25), status: "complete" },
+      { id: "launch-2", title: "Build the MVP", date: sampleDate(-14), status: "complete" },
+      { id: "launch-3", title: "Test with people", date: sampleDate(0), status: "current" },
+      { id: "launch-4", title: "Polish the launch", date: sampleDate(7), status: "upcoming" },
+      { id: "launch-5", title: "Put it live", date: sampleDate(14), status: "upcoming" },
+      { id: "launch-6", title: "See what happens", date: sampleDate(21), status: "upcoming" },
     ],
   },
   {
     id: "moving-to-lagos",
     title: "Moving to Lagos",
     description: "A simple path from decision to feeling properly settled.",
-    startDate: "2026-09-01",
+    startDate: sampleDate(-28),
     milestones: [
-      { id: "move-1", title: "Find apartments", date: "2026-09-03", status: "complete" },
-      { id: "move-2", title: "Inspect apartments", date: "2026-09-10", status: "complete" },
-      { id: "move-3", title: "Pay deposit", date: "2026-09-18", status: "current" },
-      { id: "move-4", title: "Get the keys", date: "2026-09-28", status: "upcoming" },
-      { id: "move-5", title: "Move in", date: "2026-10-03", status: "upcoming" },
-      { id: "move-6", title: "Feel settled", date: "2026-10-17", status: "upcoming" },
+      { id: "move-1", title: "Find apartments", date: sampleDate(-24), status: "complete" },
+      { id: "move-2", title: "Inspect apartments", date: sampleDate(-14), status: "complete" },
+      { id: "move-3", title: "Pay deposit", date: sampleDate(0), status: "current" },
+      { id: "move-4", title: "Get the keys", date: sampleDate(7), status: "upcoming" },
+      { id: "move-5", title: "Move in", date: sampleDate(14), status: "upcoming" },
+      { id: "move-6", title: "Feel settled", date: sampleDate(28), status: "upcoming" },
     ],
   },
   {
     id: "land-my-first-frontend-role",
     title: "Land my first frontend role",
     description: "Turn the job search into a sequence instead of one giant task.",
-    startDate: "2026-08-24",
+    startDate: sampleDate(-35),
     milestones: [
-      { id: "job-1", title: "Sharpen the portfolio", date: "2026-08-28", status: "complete" },
-      { id: "job-2", title: "Start applying", date: "2026-09-02", status: "complete" },
-      { id: "job-3", title: "Get through interviews", date: "2026-10-06", status: "current" },
-      { id: "job-4", title: "Choose the right offer", date: "2026-10-14", status: "upcoming" },
-      { id: "job-5", title: "Start the role", date: "2026-10-26", status: "upcoming" },
+      { id: "job-1", title: "Sharpen the portfolio", date: sampleDate(-30), status: "complete" },
+      { id: "job-2", title: "Start applying", date: sampleDate(-18), status: "complete" },
+      { id: "job-3", title: "Get through interviews", date: sampleDate(0), status: "current" },
+      { id: "job-4", title: "Choose the right offer", date: sampleDate(10), status: "upcoming" },
+      { id: "job-5", title: "Start the role", date: sampleDate(24), status: "upcoming" },
     ],
   },
   {
     id: "plan-the-wedding",
     title: "Plan the wedding",
     description: "Keep the big decisions visible without turning the whole thing into a checklist.",
-    startDate: "2026-07-12",
+    startDate: sampleDate(-60),
     milestones: [
-      { id: "wed-1", title: "Set the date", date: "2026-07-15", status: "complete" },
-      { id: "wed-2", title: "Book the venue", date: "2026-07-28", status: "complete" },
-      { id: "wed-3", title: "Send invitations", date: "2026-10-08", status: "current" },
-      { id: "wed-4", title: "Final fittings", date: "2026-11-01", status: "upcoming" },
-      { id: "wed-5", title: "Get married", date: "2026-11-21", status: "upcoming" },
+      { id: "wed-1", title: "Set the date", date: sampleDate(-56), status: "complete" },
+      { id: "wed-2", title: "Book the venue", date: sampleDate(-42), status: "complete" },
+      { id: "wed-3", title: "Send invitations", date: sampleDate(0), status: "current" },
+      { id: "wed-4", title: "Final fittings", date: sampleDate(21), status: "upcoming" },
+      { id: "wed-5", title: "Get married", date: sampleDate(42), status: "upcoming" },
     ],
   },
   {
     id: "ship-a-client-website",
     title: "Ship a client website",
     description: "A project path from first conversation to launch day.",
-    startDate: "2026-09-14",
+    startDate: sampleDate(-21),
     milestones: [
-      { id: "site-1", title: "Kickoff", date: "2026-09-15", status: "complete" },
-      { id: "site-2", title: "Approve the direction", date: "2026-09-19", status: "complete" },
-      { id: "site-3", title: "Build the pages", date: "2026-10-07", status: "current" },
-      { id: "site-4", title: "Review together", date: "2026-10-12", status: "upcoming" },
-      { id: "site-5", title: "Launch", date: "2026-10-16", status: "upcoming" },
+      { id: "site-1", title: "Kickoff", date: sampleDate(-19), status: "complete" },
+      { id: "site-2", title: "Approve the direction", date: sampleDate(-12), status: "complete" },
+      { id: "site-3", title: "Build the pages", date: sampleDate(0), status: "current" },
+      { id: "site-4", title: "Review together", date: sampleDate(7), status: "upcoming" },
+      { id: "site-5", title: "Launch", date: sampleDate(14), status: "upcoming" },
     ],
   },
 ];
@@ -149,17 +172,8 @@ function loadPlots(): Plotline[] {
     if (saved) {
       const parsed: unknown = JSON.parse(saved);
       if (Array.isArray(parsed)) {
-        const starter = examplePlots.find((plot) => plot.id === "moving-to-lagos");
         const validPlots = parsed.filter(isPlot);
-        const migratedPlots = validPlots.filter((plot) => {
-          const isUnmodifiedStarter = starter &&
-            plot.id === starter.id &&
-            plot.title === starter.title &&
-            plot.description === starter.description &&
-            plot.startDate === starter.startDate &&
-            JSON.stringify(plot.milestones) === JSON.stringify(starter.milestones);
-          return !isUnmodifiedStarter;
-        });
+        const migratedPlots = validPlots.filter((plot) => JSON.stringify(plot) !== JSON.stringify(legacyStarterSnapshot));
         if (migratedPlots.length !== validPlots.length) {
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedPlots));
@@ -523,9 +537,9 @@ function AiSection() {
             <span className="block text-xs text-ink/60">Your description</span>
             <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos in September and need a place sorted before I go.</div>
             <ul className="mt-4 space-y-2">
-              <li className={row}><span className="font-medium">Find apartments</span><span className="text-xs text-ink/60">3 Sep 2026</span></li>
-              <li className={row}><span className="font-medium">Inspect apartments</span><span className="text-xs text-ink/60">10 Sep 2026</span></li>
-              <li className={row}><span className="font-medium">Pay deposit</span><span className="text-xs text-ink/60">18 Sep 2026</span></li>
+              <li className={row}><span className="font-medium">Find apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[0].date)}</span></li>
+              <li className={row}><span className="font-medium">Inspect apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[1].date)}</span></li>
+              <li className={row}><span className="font-medium">Pay deposit</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[2].date)}</span></li>
             </ul>
           </div>
         </article>
@@ -617,7 +631,7 @@ function Features() {
           </div>
           <div className="border-2 border-ink bg-paper p-3 text-sm" aria-hidden="true">
             <b className="font-semibold">Pay deposit</b>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink/60"><CalendarDays size={13} /> 18 Sep 2026</div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink/60"><CalendarDays size={13} /> {formatDate(examplePlots[1].milestones[2].date)}</div>
           </div>
         </article>
       </div>
