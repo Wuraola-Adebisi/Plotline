@@ -155,7 +155,7 @@ function loadPlots(): Plotline[] {
   } catch {
     // Fall through to the seed plot.
   }
-  return [seedPlot];
+  return [];
 }
 
 function todayISO() {
@@ -209,14 +209,49 @@ const footerLink = "text-sm text-cream hover:text-lime";
 const statusLabel: Record<MilestoneStatus, string> = { complete: "Complete", current: "Current", upcoming: "Upcoming" };
 const pagePad = "px-section py-[48px] md:py-[72px]";
 
-function Seo({ title, description }: { title: string; description: string }) {
+function Seo({ title, description, indexable = false }: { title: string; description: string; indexable?: boolean }) {
   useEffect(() => {
+    const siteUrl = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
+    const canonicalUrl = `${siteUrl}${window.location.pathname}`;
+    const imageUrl = `${siteUrl}/og-image.png`;
+
     document.title = title;
-    const descriptionTag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (descriptionTag) descriptionTag.content = description;
-    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = window.location.href.split("#")[0];
-  }, [title, description]);
+
+    const setMeta = (selector: string, attribute: "name" | "property", key: string, content: string) => {
+      let tag = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.setAttribute(attribute, key);
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+
+    const setLink = (rel: string, href: string) => {
+      let tag = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!tag) {
+        tag = document.createElement("link");
+        tag.rel = rel;
+        document.head.appendChild(tag);
+      }
+      tag.href = href;
+    };
+
+    setMeta('meta[name="description"]', "name", "description", description);
+    setMeta('meta[name="robots"]', "name", "robots", indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow");
+    setMeta('meta[property="og:title"]', "property", "og:title", title);
+    setMeta('meta[property="og:description"]', "property", "og:description", description);
+    setMeta('meta[property="og:type"]', "property", "og:type", "website");
+    setMeta('meta[property="og:site_name"]', "property", "og:site_name", "Plotline");
+    setMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    setMeta('meta[property="og:image"]', "property", "og:image", imageUrl);
+    setMeta('meta[property="og:image:alt"]', "property", "og:image:alt", "Plotline — make the next chapter visible.");
+    setMeta('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
+    setMeta('meta[name="twitter:title"]', "name", "twitter:title", title);
+    setMeta('meta[name="twitter:description"]', "name", "twitter:description", description);
+    setMeta('meta[name="twitter:image"]', "name", "twitter:image", imageUrl);
+    setLink("canonical", canonicalUrl);
+  }, [title, description, indexable]);
   return null;
 }
 
@@ -399,7 +434,7 @@ function HowItWorks() {
           <div className={stepHead}>
             <span className="grid size-9 place-items-center bg-ink font-display text-lg font-bold text-cream">1</span>
             <h3 className={stepTitle}>Describe the chapter</h3>
-            <p className="mt-3 text-ink/75">Write what you are about to do. A move, a launch, a new job. Plotline AI drafts the plan.</p>
+            <p className="mt-3 text-ink/75">Write what you are about to do. A move, a launch, a new job. Plotline creates a suggested milestone plan.</p>
           </div>
           <div className={stepVisual}>
             <span className="block text-xs text-ink/60">Your description</span>
@@ -431,7 +466,7 @@ function HowItWorks() {
           <div className={stepHead}>
             <span className="grid size-9 place-items-center bg-ink font-display text-lg font-bold text-cream">3</span>
             <h3 className={stepTitle}>Move through it</h3>
-            <p className="mt-3 text-ink/75">Tap a milestone to set where you are. When plans change, describe the change and Plotline AI reworks what is left.</p>
+            <p className="mt-3 text-ink/75">Tap a milestone to set where you are. When plans change, describe the change and Plotline planning assistant reworks what is left.</p>
           </div>
           <div className={stepVisual}>
             <ul className="space-y-3">
@@ -457,13 +492,13 @@ function AiSection() {
       <div className="max-w-[760px]">
         <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-lime">Plotline AI</span>
         <h2 id="ai-heading" className={cn(h2Section, "mt-4")}>Describe the change. Get the path.</h2>
-        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-cream/75">Write a few sentences about what you are about to do and Plotline AI drafts the milestones. When plans move, tell it what changed and it reworks the dates of what is left. You review everything before it is saved.</p>
+        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-cream/75">Write a few sentences about what you are about to do and Plotline creates a suggested path of milestones. When plans move, tell it what changed and it reworks the dates of what is left. You review everything before it is saved.</p>
       </div>
 
       <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
         <article className={card}>
           <div className="p-7 md:p-9">
-            <h3 className={tileTitle}>Build with AI</h3>
+            <h3 className={tileTitle}>Get a suggested path</h3>
             <p className="mt-3 max-w-[44ch] text-cream/75">Describe the chapter in your own words. You get milestones with dates, ready to edit, reorder or delete before you use the plot.</p>
           </div>
           <div className="mt-auto border-t-2 border-cream/80 bg-paper p-6 text-ink md:p-7" aria-hidden="true">
@@ -479,7 +514,7 @@ function AiSection() {
 
         <article className={card}>
           <div className="p-7 md:p-9">
-            <h3 className={tileTitle}>Adjust with AI</h3>
+            <h3 className={tileTitle}>Rework my path</h3>
             <p className="mt-3 max-w-[44ch] text-cream/75">Say what changed, such as a delayed start or a new deadline. Completed milestones stay as they are, and you approve the new dates before they apply.</p>
           </div>
           <div className="mt-auto border-t-2 border-cream/80 bg-paper p-6 text-ink md:p-7" aria-hidden="true">
@@ -573,9 +608,9 @@ function Features() {
 }
 
 const faqs = [
-  { q: "What is Plotline AI?", a: "A planning tool that turns a short description into a draft path of milestones, and reworks the dates of unfinished milestones when plans change. Completed milestones stay as they are." },
+  { q: "What is Plotline AI?", a: "The current version uses built-in planning rules in your browser to suggest milestones and timing changes. It does not connect to a live AI model. Review and edit every suggestion before applying it." },
   { q: "Is the plan it gives me final?", a: "No. It is a draft. Edit, reorder or remove any milestone, and check every date before you apply it." },
-  { q: "Does Plotline AI send what I write anywhere?", a: "No. It runs in your browser, so your description stays on your device, like the rest of your plots." },
+  { q: "Does Plotline AI send what I write anywhere?", a: "No. Your description and plots are processed in your browser and are not sent to an AI provider or Plotline server." },
   { q: "Do I need an account?", a: "No. Your plots are saved in your browser, so there is nothing to sign up for." },
   { q: "Will my plots show up on my phone and my laptop?", a: "Not yet. A plot lives in the browser where you created it, so another browser or device starts empty. Clearing your browser data also removes your plots." },
   { q: "How is this different from a to-do list?", a: "A to-do list holds tasks. A plot holds the moments of a chapter in order and shows which one you are in." },
@@ -648,14 +683,14 @@ function Home() {
 
   return (
     <main>
-      <Seo title="Plotline — See the path." description="Turn a big, messy chapter into a visual path of milestones. Describe it and Plotline AI drafts the plan." />
+      <Seo title="Plotline — Make the next chapter visible" description="Turn a major goal or life change into a clear path of milestones. Plan the important moments, track your progress and adapt when things change." indexable />
 
       <section className="relative overflow-hidden border-b-2 border-ink bg-orange px-section py-[48px] md:py-[72px] lg:py-[88px]">
         <div className="pointer-events-none absolute inset-0 animate-pattern-drift bg-[radial-gradient(var(--color-ink)_1.3px,transparent_1.3px)] bg-[length:18px_18px] opacity-70 [mask-image:linear-gradient(90deg,black_0%,transparent_78%)]" aria-hidden="true" />
         <div className="relative z-[1] grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-[5vw]">
           <div className="animate-rise-in">
             <h1 className={cn(heroH1, "text-balance")}>Make the next chapter visible.</h1>
-            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed sm:text-xl">Describe a big change and Plotline AI drafts the milestones. Then mark where you are and see what comes next.</p>
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed sm:text-xl">Describe a big change and Plotline suggests the milestones. Then mark where you are and see what comes next.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
               <Link to="/create?ai=1" className={btnDark}>Build with AI</Link>
               <Link to="/create" className={textLink}>Create a plot yourself</Link>
@@ -835,7 +870,7 @@ function LegalPage({ type }: { type: "privacy" | "terms" }) {
   const doc = legalDocs[type];
   return (
     <main className={cn(pagePad, "min-h-[calc(100vh_-_140px)]")}>
-      <Seo title={doc.seoTitle} description={doc.description} />
+      <Seo title={doc.seoTitle} description={doc.description} indexable />
       <Link to="/" className={backLink}><ArrowLeft size={16} /> Back home</Link>
       <h1 className={cn(pageH1, "mt-8")}>{doc.title}</h1>
       <p className="mt-4 text-sm text-ink/65">Last updated October 5, 2026</p>
