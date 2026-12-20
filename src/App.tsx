@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Archive,
+  ArchiveRestore,
   CalendarDays,
   Check,
   Circle,
@@ -12,10 +14,12 @@ import {
   ChevronDown,
   ChevronUp,
   GripVertical,
+  History,
   Lock,
   Plus,
   Pencil,
   Search,
+  Star,
   Trash2,
   Undo2,
   Redo2,
@@ -51,9 +55,42 @@ type Plotline = {
   description?: string;
   startDate: string;
   milestones: Milestone[];
+  favorite?: boolean;
+  archived?: boolean;
 };
 
 const STORAGE_KEY = "plotline-data";
+const VERSION_KEY = "plotline-versions";
+const MAX_VERSION_SNAPSHOTS = 6;
+
+type PlotVersion = { id: string; savedAt: string; plots: Plotline[] };
+
+function loadVersions(): PlotVersion[] {
+  try {
+    const saved = localStorage.getItem(VERSION_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is PlotVersion => !!item && typeof item === "object" && typeof item.id === "string" && typeof item.savedAt === "string" && Number.isFinite(Date.parse(item.savedAt)) && Array.isArray(item.plots) && item.plots.every(isPlot)).slice(0, MAX_VERSION_SNAPSHOTS);
+  } catch {
+    return [];
+  }
+}
+
+function saveVersionSnapshot(plots: Plotline[]): PlotVersion[] {
+  const existing = loadVersions();
+  const snapshot: PlotVersion = { id: crypto.randomUUID(), savedAt: new Date().toISOString(), plots };
+  const next = [snapshot, ...existing].slice(0, MAX_VERSION_SNAPSHOTS);
+  try {
+    let bounded = next;
+    while (bounded.length > 1 && JSON.stringify(bounded).length > 1_500_000) bounded = bounded.slice(0, -1);
+    if (JSON.stringify(bounded).length > 1_500_000) return existing;
+    localStorage.setItem(VERSION_KEY, JSON.stringify(bounded));
+    return bounded;
+  } catch {
+    return existing;
+  }
+}
 
 
 function sampleDate(offsetDays: number) {
@@ -168,6 +205,8 @@ function isPlot(value: unknown): value is Plotline {
     typeof plot.id === "string" &&
     typeof plot.title === "string" &&
     typeof plot.startDate === "string" &&
+    (plot.favorite === undefined || typeof plot.favorite === "boolean") &&
+    (plot.archived === undefined || typeof plot.archived === "boolean") &&
     Array.isArray(plot.milestones) &&
     plot.milestones.every(isMilestone)
   );
@@ -1254,27 +1293,30 @@ function MiniPath({ milestones }: { milestones: Milestone[] }) {
 
 function Plots({
   plots,
+  versions,
   onImport,
   onDuplicate,
   onCreateExample,
+  onUpdate,
+  onRestoreVersion,
 }: {
   plots: Plotline[];
+  versions: PlotVersion[];
   onImport: (incoming: Plotline[]) => void;
   onDuplicate: (id: string) => void;
   onCreateExample: () => void;
+  onUpdate: (plot: Plotline) => void;
+  onRestoreVersion: (version: PlotVersion) => void;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"active" | "favorites" | "archived">("active");
+  const [sort, setSort] = useState<"recent" | "alphabetical" | "progress">("recent");
 
   const exportBackup = () => {
     if (plots.length === 0) return;
-    const backup = {
-      format: "plotline-backup",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      plots,
-    };
+    const backup = { format: "plotline-backup", version: 1, exportedAt: new Date().toISOString(), plots };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -1291,38 +1333,38 @@ function Plots({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-
     try {
       if (file.size > 2 * 1024 * 1024) throw new Error("This backup is larger than 2 MB.");
       const parsed: unknown = JSON.parse(await file.text());
-      const incoming = Array.isArray(parsed)
-        ? parsed
-        : parsed && typeof parsed === "object" && "plots" in parsed
-          ? (parsed as { plots?: unknown }).plots
-          : null;
-      if (!Array.isArray(incoming) || incoming.length === 0 || !incoming.every(isPlot)) {
-        throw new Error("This file does not contain a valid Plotline backup.");
-      }
+      const incoming = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && "plots" in parsed ? (parsed as { plots?: unknown }).plots : null;
+      if (!Array.isArray(incoming) || incoming.length === 0 || !incoming.every(isPlot)) throw new Error("This file does not contain a valid Plotline backup.");
       onImport(incoming);
-      setBackupFeedback({
-        kind: "success",
-        text: `${incoming.length} ${incoming.length === 1 ? "plot" : "plots"} restored. Matching plot IDs were updated; other plots were kept.`,
-      });
+      setBackupFeedback({ kind: "success", text: `${incoming.length} ${incoming.length === 1 ? "plot" : "plots"} restored. Matching plot IDs were updated; other plots were kept.` });
     } catch (error) {
-      setBackupFeedback({
-        kind: "error",
-        text: error instanceof Error ? error.message : "The backup could not be read.",
-      });
+      setBackupFeedback({ kind: "error", text: error instanceof Error ? error.message : "The backup could not be read." });
     } finally {
       input.value = "";
     }
   };
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  const filteredPlots = plots.filter((plot) =>
+  const viewPlots = plots.filter((plot) => view === "archived" ? plot.archived : view === "favorites" ? !plot.archived && plot.favorite : !plot.archived);
+  const matchingPlots = viewPlots.filter((plot) =>
     [plot.title, plot.description || "", ...plot.milestones.flatMap((item) => [item.title, item.note || ""])]
       .some((value) => value.toLocaleLowerCase().includes(normalizedQuery)),
   );
+  const filteredPlots = [...matchingPlots].sort((left, right) => {
+    if (sort === "alphabetical") return left.title.localeCompare(right.title);
+    if (sort === "progress") {
+      const leftProgress = left.milestones.length ? left.milestones.filter((item) => item.status === "complete").length / left.milestones.length : 0;
+      const rightProgress = right.milestones.length ? right.milestones.filter((item) => item.status === "complete").length / right.milestones.length : 0;
+      return rightProgress - leftProgress;
+    }
+    return plots.indexOf(right) - plots.indexOf(left);
+  });
+  const activeCount = plots.filter((plot) => !plot.archived).length;
+  const favoriteCount = plots.filter((plot) => !plot.archived && plot.favorite).length;
+  const archivedCount = plots.filter((plot) => plot.archived).length;
 
   return (
     <main className={pagePad}>
@@ -1330,7 +1372,7 @@ function Plots({
       <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className={pageH1}>Your plots</h1>
-          <p className={cn(leadText, "mt-4")}>{plots.length === 0 ? "Nothing here yet." : `${plots.length} ${plots.length === 1 ? "plot" : "plots"} saved in this browser.`}</p>
+          <p className={cn(leadText, "mt-4")}>{plots.length === 0 ? "Nothing here yet." : `${activeCount} active ${activeCount === 1 ? "plot" : "plots"} saved in this browser.`}</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <input ref={fileInputRef} type="file" accept="application/json,.json" className="sr-only" onChange={importBackup} aria-label="Choose a Plotline backup file" />
@@ -1339,45 +1381,62 @@ function Plots({
           <Link to="/create" className={cn(btnDark, "min-h-10 px-3 text-sm")}><Plus size={18} /> New plot</Link>
         </div>
       </div>
-      {backupFeedback && (
-        <p role={backupFeedback.kind === "error" ? "alert" : "status"} className={cn("mt-5 border-2 border-ink p-3 text-sm", backupFeedback.kind === "error" ? "bg-pink" : "bg-lime")}>
-          {backupFeedback.text}
-        </p>
-      )}
+      {backupFeedback && <p role={backupFeedback.kind === "error" ? "alert" : "status"} className={cn("mt-5 border-2 border-ink p-3 text-sm", backupFeedback.kind === "error" ? "bg-pink" : "bg-lime")}>{backupFeedback.text}</p>}
+
+      <details className="mt-7 border-2 border-ink bg-cream">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2"><History size={17} /> Recovery history <span className="text-xs font-normal text-ink/60">({versions.length} saved)</span></span>
+          <ChevronDown size={17} />
+        </summary>
+        <div className="border-t border-line px-4 py-4">
+          <p className="max-w-[70ch] text-sm text-ink/70">Plotline keeps up to six recent browser-local snapshots before changes. Restore one to replace the current library. Download a JSON backup for a copy you can keep outside this browser.</p>
+          {versions.length ? (
+            <ul className="mt-4 divide-y divide-line">
+              {versions.map((version) => (
+                <li key={version.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-sm"><strong>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(version.savedAt))}</strong><span className="ml-2 text-ink/60">{version.plots.length} {version.plots.length === 1 ? "plot" : "plots"}</span></span>
+                  <button type="button" className={cn(btn, "min-h-9 px-3 text-sm")} onClick={() => { if (window.confirm("Restore this snapshot? Your current library will first be saved as a recovery point.")) onRestoreVersion(version); }}>Restore this version</button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-3 text-sm text-ink/60">A recovery point will appear here after your next change.</p>}
+        </div>
+      </details>
 
       {plots.length === 0 ? (
         <div className="mt-12 flex flex-col items-start gap-8 border-2 border-dashed border-ink p-8 md:p-12">
-          <div className="flex items-center" aria-hidden="true">
-            <span className="size-5 rounded-full border-2 border-dashed border-ink" />
-            <span className="h-0 w-12 border-t-[3px] border-dashed border-ink sm:w-20" />
-            <span className="size-5 rounded-full border-2 border-dashed border-ink" />
-            <span className="h-0 w-12 border-t-[3px] border-dashed border-ink sm:w-20" />
-            <span className="size-5 rounded-full border-2 border-dashed border-ink" />
-          </div>
-          <div>
-            <h2 className="font-display text-3xl font-bold tracking-[-.03em]">No plots yet</h2>
-            <p className="mt-2 max-w-[44ch] text-ink/75">Start from scratch or open an example to see how a path can take shape. You can change every part of it.</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/create" className={btnDark}>Create your first plot <ArrowRight size={18} /></Link>
-            <button type="button" className={cn(btn, "bg-lime")} onClick={onCreateExample}>Try an example plot</button>
-          </div>
+          <div className="flex items-center" aria-hidden="true"><span className="size-5 rounded-full border-2 border-dashed border-ink" /><span className="h-0 w-12 border-t-[3px] border-dashed border-ink sm:w-20" /><span className="size-5 rounded-full border-2 border-dashed border-ink" /><span className="h-0 w-12 border-t-[3px] border-dashed border-ink sm:w-20" /><span className="size-5 rounded-full border-2 border-dashed border-ink" /></div>
+          <div><h2 className="font-display text-3xl font-bold tracking-[-.03em]">No plots yet</h2><p className="mt-2 max-w-[44ch] text-ink/75">Start from scratch or open an example to see how a path can take shape. You can change every part of it.</p></div>
+          <div className="flex flex-wrap gap-3"><Link to="/create" className={btnDark}>Create your first plot <ArrowRight size={18} /></Link><button type="button" className={cn(btn, "bg-lime")} onClick={onCreateExample}>Try an example plot</button></div>
           <p className="max-w-[56ch] text-sm text-ink/60">The example is copied into this browser. It does not connect to an account or upload your information.</p>
         </div>
       ) : (
         <>
-          <label className="mt-10 flex max-w-[560px] items-center gap-3 border-2 border-ink bg-cream px-4 focus-within:shadow-[4px_4px_0_var(--color-ink)]">
-            <Search size={19} className="flex-none text-ink/60" aria-hidden="true" />
-            <span className="sr-only">Search plots</span>
-            <input className="min-h-12 w-full bg-transparent py-2 outline-none placeholder:text-ink/50" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search plots, milestones and notes" />
-            {query && <button type="button" className="grid size-8 flex-none place-items-center" onClick={() => setQuery("")} aria-label="Clear search"><X size={17} /></button>}
-          </label>
-          <p className="mt-3 text-sm text-ink/60" aria-live="polite">{normalizedQuery ? `${filteredPlots.length} of ${plots.length} plots match “${query.trim()}”.` : "Search across plot names, descriptions, milestones and notes."}</p>
+          <div className="mt-10 flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter plots">
+              <button type="button" aria-pressed={view === "active"} onClick={() => setView("active")} className={cn("min-h-10 border-2 border-ink px-4 text-sm font-semibold", view === "active" ? "bg-ink text-cream" : "bg-cream")}>Active <span className="ml-1 opacity-65">{activeCount}</span></button>
+              <button type="button" aria-pressed={view === "favorites"} onClick={() => setView("favorites")} className={cn("min-h-10 border-2 border-ink px-4 text-sm font-semibold", view === "favorites" ? "bg-ink text-cream" : "bg-cream")}>Favourites <span className="ml-1 opacity-65">{favoriteCount}</span></button>
+              <button type="button" aria-pressed={view === "archived"} onClick={() => setView("archived")} className={cn("min-h-10 border-2 border-ink px-4 text-sm font-semibold", view === "archived" ? "bg-ink text-cream" : "bg-cream")}>Archived <span className="ml-1 opacity-65">{archivedCount}</span></button>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex min-h-12 max-w-[560px] flex-1 items-center gap-3 border-2 border-ink bg-cream px-4 focus-within:shadow-[4px_4px_0_var(--color-ink)]">
+                <Search size={19} className="flex-none text-ink/60" aria-hidden="true" /><span className="sr-only">Search plots</span>
+                <input className="min-h-10 w-full bg-transparent py-2 outline-none placeholder:text-ink/50" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search plots, milestones and notes" />
+                {query && <button type="button" className="grid size-8 flex-none place-items-center" onClick={() => setQuery("")} aria-label="Clear search"><X size={17} /></button>}
+              </label>
+              <label className="flex items-center gap-3 text-sm font-semibold">Sort by
+                <select className={cn(field, "min-h-12 w-auto")} value={sort} onChange={(event) => setSort(event.target.value as typeof sort)}>
+                  <option value="recent">Recently added</option><option value="alphabetical">Name A–Z</option><option value="progress">Progress</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-ink/60" aria-live="polite">{normalizedQuery ? `${filteredPlots.length} of ${viewPlots.length} plots match “${query.trim()}”.` : `${filteredPlots.length} ${filteredPlots.length === 1 ? "plot" : "plots"} in ${view === "active" ? "your active library" : view === "favorites" ? "your favourites" : "your archive"}.`}</p>
           {filteredPlots.length === 0 ? (
             <div className="mt-8 border-2 border-dashed border-ink p-8">
-              <h2 className="font-display text-2xl font-bold">No matching plots</h2>
-              <p className="mt-2 text-ink/70">Try another word or clear your search.</p>
-              <button type="button" className={cn(btn, "mt-5")} onClick={() => setQuery("")}>Clear search</button>
+              <h2 className="font-display text-2xl font-bold">{view === "favorites" ? "No favourites yet" : view === "archived" ? "Your archive is empty" : "No matching plots"}</h2>
+              <p className="mt-2 text-ink/70">{view === "favorites" ? "Star the plots you want to keep close." : view === "archived" ? "Archive plots you want to keep without seeing in your active library." : "Try another word or clear your search."}</p>
+              {normalizedQuery && <button type="button" className={cn(btn, "mt-5")} onClick={() => setQuery("")}>Clear search</button>}
             </div>
           ) : (
             <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -1390,25 +1449,20 @@ function Plots({
                   <article className="group flex flex-col border-2 border-ink bg-cream transition-shadow duration-200 hover:shadow-[6px_6px_0_var(--color-ink)]" key={plot.id}>
                     <Link to={`/plot/${plot.id}`} className="flex flex-1 flex-col gap-6 p-6">
                       <div className="flex items-center justify-between gap-3">
-                        <span className={cn("border-2 border-ink px-2 py-0.5 text-xs font-semibold", done ? "bg-orange text-cream" : current ? "bg-lime" : "bg-paper")}>
-                          {done ? "Complete" : current ? "In progress" : "Not started"}
-                        </span>
+                        <span className={cn("border-2 border-ink px-2 py-0.5 text-xs font-semibold", plot.archived ? "bg-paper" : done ? "bg-orange text-cream" : current ? "bg-lime" : "bg-paper")}>{plot.archived ? "Archived" : done ? "Complete" : current ? "In progress" : "Not started"}</span>
                         <ArrowUpRight size={18} className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </div>
-                      <div>
-                        <h2 className="font-display text-[length:clamp(26px,2.6vw,34px)] leading-[1.02] font-bold tracking-[-.04em] [overflow-wrap:anywhere]">{plot.title}</h2>
-                        <p className="mt-2 line-clamp-2 text-ink/70">{plot.description || "A chapter worth giving a shape to."}</p>
-                      </div>
-                      <div className="mt-auto space-y-3">
-                        <MiniPath milestones={plot.milestones} />
-                        <div className="flex items-baseline justify-between gap-4 text-sm">
-                          <span className="min-w-0 truncate font-semibold">{done ? "All milestones done" : current ? `Now: ${current.title}` : "No milestone is current"}</span>
-                          <span className="flex-none text-ink/65">{complete} of {total}</span>
-                        </div>
-                      </div>
+                      <div><h2 className="font-display text-[length:clamp(26px,2.6vw,34px)] leading-[1.02] font-bold tracking-[-.04em] [overflow-wrap:anywhere]">{plot.title}</h2><p className="mt-2 line-clamp-2 text-ink/70">{plot.description || "A chapter worth giving a shape to."}</p></div>
+                      <div className="mt-auto space-y-3"><MiniPath milestones={plot.milestones} /><div className="flex items-baseline justify-between gap-4 text-sm"><span className="min-w-0 truncate font-semibold">{done ? "All milestones done" : current ? `Now: ${current.title}` : "No milestone is current"}</span><span className="flex-none text-ink/65">{complete} of {total}</span></div></div>
                     </Link>
-                    <div className="flex justify-end border-t border-line px-5 py-2">
-                      <button type="button" className="inline-flex min-h-9 items-center gap-2 px-2 text-sm font-semibold underline-offset-4 hover:underline" onClick={() => onDuplicate(plot.id)}><Copy size={15} /> Duplicate</button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
+                      <div className="flex items-center gap-1">
+                        <button type="button" aria-pressed={!!plot.favorite} aria-label={plot.favorite ? `Remove ${plot.title} from favourites` : `Add ${plot.title} to favourites`} title={plot.favorite ? "Remove favourite" : "Add to favourites"} className={cn("grid size-9 place-items-center", plot.favorite ? "text-orange" : "text-ink/60 hover:text-ink")} onClick={() => onUpdate({ ...plot, favorite: !plot.favorite })}><Star size={17} fill={plot.favorite ? "currentColor" : "none"} /></button>
+                        <button type="button" aria-label={plot.archived ? `Restore ${plot.title} to active plots` : `Archive ${plot.title}`} title={plot.archived ? "Restore to active plots" : "Archive plot"} className="grid size-9 place-items-center text-ink/60 hover:text-ink" onClick={() => onUpdate({ ...plot, archived: !plot.archived })}>{plot.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}</button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button type="button" className="inline-flex min-h-9 items-center gap-2 px-2 text-sm font-semibold underline-offset-4 hover:underline" onClick={() => onDuplicate(plot.id)}><Copy size={15} /> Duplicate</button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -1780,6 +1834,7 @@ function App() {
   const [plots, setPlots] = useState<Plotline[]>(loadPlots);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState("Saved in this browser");
+  const [versions, setVersions] = useState<PlotVersion[]>(loadVersions);
   const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false });
   const historyRef = useRef<{ undo: Plotline[][]; redo: Plotline[][] }>({ undo: [], redo: [] });
 
@@ -1798,6 +1853,8 @@ function App() {
   };
 
   const persistPlots = (next: Plotline[]) => {
+    const savedVersions = saveVersionSnapshot(plots);
+    setVersions(savedVersions);
     historyRef.current.undo.push(plots);
     if (historyRef.current.undo.length > 40) historyRef.current.undo.shift();
     historyRef.current.redo = [];
@@ -1856,7 +1913,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} onDuplicate={(id) => { const source = plots.find((item) => item.id === id); if (source) persistPlots([...plots, duplicatePlotCopy(source)]); }} onCreateExample={() => { const example = examplePlots[0]; persistPlots([...plots, { ...example, id: `example-${Date.now()}`, title: "Launch my first product", startDate: todayISO(), milestones: example.milestones.map((item, index) => ({ ...item, id: crypto.randomUUID(), date: sampleDate(index * 7) })) }]); }} />} />
+        <Route path="/plots" element={<Plots plots={plots} versions={versions} onUpdate={updatePlot} onRestoreVersion={(version) => persistPlots(version.plots)} onImport={importPlots} onDuplicate={(id) => { const source = plots.find((item) => item.id === id); if (source) persistPlots([...plots, duplicatePlotCopy(source)]); }} onCreateExample={() => { const example = examplePlots[0]; persistPlots([...plots, { ...example, id: `example-${Date.now()}`, title: "Launch my first product", startDate: todayISO(), milestones: example.milestones.map((item, index) => ({ ...item, id: crypto.randomUUID(), date: sampleDate(index * 7) })) }]); }} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
