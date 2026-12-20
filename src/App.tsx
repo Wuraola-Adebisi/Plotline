@@ -311,6 +311,12 @@ function Header() {
           <span className="sm:hidden">Plots</span>
           <span className="hidden sm:inline">Your plots</span>
         </NavLink>
+        <NavLink
+          to="/contact/"
+          className={({ isActive }) => cn("hidden sm:inline-flex", linkText, "py-2 underline-offset-[6px] hover:underline", isActive && "underline decoration-2")}
+        >
+          Contact
+        </NavLink>
         <Link to="/create" className={cn(btnDark, "min-h-[38px] px-3 sm:min-h-10 sm:px-3.5")}>
           <Plus size={16} className="hidden sm:block" /> New plot
         </Link>
@@ -338,6 +344,7 @@ function Footer() {
             <Link to="/" className={footerLink}>Home</Link>
             <Link to="/plots" className={footerLink}>Your plots</Link>
             <Link to="/create" className={footerLink}>Create a plot</Link>
+            <Link to="/contact/" className={footerLink}>Contact</Link>
           </nav>
           <nav className="flex flex-col items-start gap-3" aria-label="Legal">
             <h2 className="mb-1 text-sm font-semibold text-cream/55">Legal</h2>
@@ -899,6 +906,49 @@ const legalDocs = {
   },
 };
 
+function ContactPage() {
+  const email = "contact@tryplotlinestudio.com";
+  return (
+    <main className={cn(pagePad, "min-h-[calc(100vh_-_140px)]")}>
+      <Seo
+        title="Contact Plotline — Product support and enquiries"
+        description="Contact the Plotline team for product questions, feedback, bug reports and other enquiries. Email contact@tryplotlinestudio.com."
+        indexable
+      />
+      <Link to="/" className={backLink}><ArrowLeft size={16} /> Back home</Link>
+      <section className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(280px,.72fr)] lg:items-end lg:gap-16">
+        <div>
+          <span className="inline-flex border-2 border-ink bg-lime px-3 py-1.5 text-xs font-bold uppercase tracking-[.1em]">Get in touch</span>
+          <h1 className={cn(pageH1, "mt-6 max-w-[11ch]")}>Let's talk about Plotline.</h1>
+          <p className={cn(leadText, "mt-6 max-w-[52ch]")}>
+            Have a question, spotted something that needs fixing, or want to share an idea? Send us an email. We read product feedback and enquiries at the address below.
+          </p>
+        </div>
+        <div className="border-2 border-ink bg-orange p-6 sm:p-8">
+          <span className="text-sm font-semibold">Email Plotline</span>
+          <a href="mailto:contact@tryplotlinestudio.com?subject=Plotline%20enquiry" className="mt-3 block break-all font-display text-[clamp(22px,3vw,32px)] font-bold leading-tight tracking-[-.04em] underline decoration-2 underline-offset-4">{email}</a>
+          <a href="mailto:contact@tryplotlinestudio.com?subject=Plotline%20enquiry" className={cn(btnDark, "mt-7 w-full")}>Send an email <ArrowRight size={18} /></a>
+        </div>
+      </section>
+      <section className="mt-16 grid grid-cols-1 gap-6 border-t-2 border-ink pt-8 md:grid-cols-2 md:gap-12">
+        <div>
+          <h2 className="font-display text-2xl font-bold tracking-[-.03em]">What can you contact us about?</h2>
+          <ul className="mt-5 space-y-3 text-ink/80">
+            <li className="border-b border-line pb-3">Questions about using Plotline</li>
+            <li className="border-b border-line pb-3">Bug reports and technical issues</li>
+            <li className="border-b border-line pb-3">Product feedback and feature ideas</li>
+            <li className="border-b border-line pb-3">Partnerships and other enquiries</li>
+          </ul>
+        </div>
+        <div className="bg-paper p-6 sm:p-8">
+          <h2 className="font-display text-2xl font-bold tracking-[-.03em]">Help us understand the issue</h2>
+          <p className="mt-4 leading-relaxed text-ink/75">If you are reporting a problem, include what you were trying to do, what happened instead, and the browser or device you were using. Screenshots can help. Please do not email passwords or sensitive personal information.</p>
+          <p className="mt-5 text-sm text-ink/65">Plot data is stored in your browser. We cannot access your saved plots, so include only the details needed to explain the issue.</p>
+        </div>
+      </section>
+    </main>
+  );
+}
 function LegalPage({ type }: { type: "privacy" | "terms" }) {
   const doc = legalDocs[type];
   return (
@@ -1615,6 +1665,7 @@ function App() {
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
         <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />
         <Route path="*" element={<NotFound />} />
