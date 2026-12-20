@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -49,77 +49,98 @@ type Plotline = {
 const STORAGE_KEY = "plotline-data";
 
 
+function sampleDate(offsetDays: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Exact snapshot of the starter plot shipped before first-run data was corrected.
+const legacyStarterSnapshot: Plotline = {
+  id: "moving-to-lagos",
+  title: "Moving to Lagos",
+  description: "A simple path from decision to feeling properly settled.",
+  startDate: "2026-09-01",
+  milestones: [
+    { id: "move-1", title: "Find apartments", date: "2026-09-03", status: "complete" },
+    { id: "move-2", title: "Inspect apartments", date: "2026-09-10", status: "complete" },
+    { id: "move-3", title: "Pay deposit", date: "2026-09-18", status: "current" },
+    { id: "move-4", title: "Get the keys", date: "2026-09-28", status: "upcoming" },
+    { id: "move-5", title: "Move in", date: "2026-10-03", status: "upcoming" },
+    { id: "move-6", title: "Feel settled", date: "2026-10-17", status: "upcoming" },
+  ],
+};
+
 const examplePlots: Plotline[] = [
   {
     id: "launch-my-first-product",
     title: "Launch my first product",
     description: "From the first usable version to putting it in the world.",
-    startDate: "2026-09-08",
+    startDate: sampleDate(-30),
     milestones: [
-      { id: "launch-1", title: "Shape the idea", date: "2026-09-10", status: "complete" },
-      { id: "launch-2", title: "Build the MVP", date: "2026-09-22", status: "complete" },
-      { id: "launch-3", title: "Test with people", date: "2026-10-03", status: "current" },
-      { id: "launch-4", title: "Polish the launch", date: "2026-10-10", status: "upcoming" },
-      { id: "launch-5", title: "Put it live", date: "2026-10-17", status: "upcoming" },
-      { id: "launch-6", title: "See what happens", date: "2026-10-24", status: "upcoming" },
+      { id: "launch-1", title: "Shape the idea", date: sampleDate(-25), status: "complete" },
+      { id: "launch-2", title: "Build the MVP", date: sampleDate(-14), status: "complete" },
+      { id: "launch-3", title: "Test with people", date: sampleDate(0), status: "current" },
+      { id: "launch-4", title: "Polish the launch", date: sampleDate(7), status: "upcoming" },
+      { id: "launch-5", title: "Put it live", date: sampleDate(14), status: "upcoming" },
+      { id: "launch-6", title: "See what happens", date: sampleDate(21), status: "upcoming" },
     ],
   },
   {
     id: "moving-to-lagos",
     title: "Moving to Lagos",
     description: "A simple path from decision to feeling properly settled.",
-    startDate: "2026-09-01",
+    startDate: sampleDate(-28),
     milestones: [
-      { id: "move-1", title: "Find apartments", date: "2026-09-03", status: "complete" },
-      { id: "move-2", title: "Inspect apartments", date: "2026-09-10", status: "complete" },
-      { id: "move-3", title: "Pay deposit", date: "2026-09-18", status: "current" },
-      { id: "move-4", title: "Get the keys", date: "2026-09-28", status: "upcoming" },
-      { id: "move-5", title: "Move in", date: "2026-10-03", status: "upcoming" },
-      { id: "move-6", title: "Feel settled", date: "2026-10-17", status: "upcoming" },
+      { id: "move-1", title: "Find apartments", date: sampleDate(-24), status: "complete" },
+      { id: "move-2", title: "Inspect apartments", date: sampleDate(-14), status: "complete" },
+      { id: "move-3", title: "Pay deposit", date: sampleDate(0), status: "current" },
+      { id: "move-4", title: "Get the keys", date: sampleDate(7), status: "upcoming" },
+      { id: "move-5", title: "Move in", date: sampleDate(14), status: "upcoming" },
+      { id: "move-6", title: "Feel settled", date: sampleDate(28), status: "upcoming" },
     ],
   },
   {
     id: "land-my-first-frontend-role",
     title: "Land my first frontend role",
     description: "Turn the job search into a sequence instead of one giant task.",
-    startDate: "2026-08-24",
+    startDate: sampleDate(-35),
     milestones: [
-      { id: "job-1", title: "Sharpen the portfolio", date: "2026-08-28", status: "complete" },
-      { id: "job-2", title: "Start applying", date: "2026-09-02", status: "complete" },
-      { id: "job-3", title: "Get through interviews", date: "2026-10-06", status: "current" },
-      { id: "job-4", title: "Choose the right offer", date: "2026-10-14", status: "upcoming" },
-      { id: "job-5", title: "Start the role", date: "2026-10-26", status: "upcoming" },
+      { id: "job-1", title: "Sharpen the portfolio", date: sampleDate(-30), status: "complete" },
+      { id: "job-2", title: "Start applying", date: sampleDate(-18), status: "complete" },
+      { id: "job-3", title: "Get through interviews", date: sampleDate(0), status: "current" },
+      { id: "job-4", title: "Choose the right offer", date: sampleDate(10), status: "upcoming" },
+      { id: "job-5", title: "Start the role", date: sampleDate(24), status: "upcoming" },
     ],
   },
   {
     id: "plan-the-wedding",
     title: "Plan the wedding",
     description: "Keep the big decisions visible without turning the whole thing into a checklist.",
-    startDate: "2026-07-12",
+    startDate: sampleDate(-60),
     milestones: [
-      { id: "wed-1", title: "Set the date", date: "2026-07-15", status: "complete" },
-      { id: "wed-2", title: "Book the venue", date: "2026-07-28", status: "complete" },
-      { id: "wed-3", title: "Send invitations", date: "2026-10-08", status: "current" },
-      { id: "wed-4", title: "Final fittings", date: "2026-11-01", status: "upcoming" },
-      { id: "wed-5", title: "Get married", date: "2026-11-21", status: "upcoming" },
+      { id: "wed-1", title: "Set the date", date: sampleDate(-56), status: "complete" },
+      { id: "wed-2", title: "Book the venue", date: sampleDate(-42), status: "complete" },
+      { id: "wed-3", title: "Send invitations", date: sampleDate(0), status: "current" },
+      { id: "wed-4", title: "Final fittings", date: sampleDate(21), status: "upcoming" },
+      { id: "wed-5", title: "Get married", date: sampleDate(42), status: "upcoming" },
     ],
   },
   {
     id: "ship-a-client-website",
     title: "Ship a client website",
     description: "A project path from first conversation to launch day.",
-    startDate: "2026-09-14",
+    startDate: sampleDate(-21),
     milestones: [
-      { id: "site-1", title: "Kickoff", date: "2026-09-15", status: "complete" },
-      { id: "site-2", title: "Approve the direction", date: "2026-09-19", status: "complete" },
-      { id: "site-3", title: "Build the pages", date: "2026-10-07", status: "current" },
-      { id: "site-4", title: "Review together", date: "2026-10-12", status: "upcoming" },
-      { id: "site-5", title: "Launch", date: "2026-10-16", status: "upcoming" },
+      { id: "site-1", title: "Kickoff", date: sampleDate(-19), status: "complete" },
+      { id: "site-2", title: "Approve the direction", date: sampleDate(-12), status: "complete" },
+      { id: "site-3", title: "Build the pages", date: sampleDate(0), status: "current" },
+      { id: "site-4", title: "Review together", date: sampleDate(7), status: "upcoming" },
+      { id: "site-5", title: "Launch", date: sampleDate(14), status: "upcoming" },
     ],
   },
 ];
-
-const seedPlot = examplePlots[1];
 
 function isMilestone(value: unknown): value is Milestone {
   if (!value || typeof value !== "object") return false;
@@ -150,12 +171,23 @@ function loadPlots(): Plotline[] {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed.filter(isPlot);
+      if (Array.isArray(parsed)) {
+        const validPlots = parsed.filter(isPlot);
+        const migratedPlots = validPlots.filter((plot) => JSON.stringify(plot) !== JSON.stringify(legacyStarterSnapshot));
+        if (migratedPlots.length !== validPlots.length) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedPlots));
+          } catch {
+            // The next attempted save will show a storage warning.
+          }
+        }
+        return migratedPlots;
+      }
     }
   } catch {
-    // Fall through to the seed plot.
+    // Invalid or unavailable browser data starts with an empty library.
   }
-  return [seedPlot];
+  return [];
 }
 
 function todayISO() {
@@ -209,14 +241,49 @@ const footerLink = "text-sm text-cream hover:text-lime";
 const statusLabel: Record<MilestoneStatus, string> = { complete: "Complete", current: "Current", upcoming: "Upcoming" };
 const pagePad = "px-section py-[48px] md:py-[72px]";
 
-function Seo({ title, description }: { title: string; description: string }) {
+function Seo({ title, description, indexable = false }: { title: string; description: string; indexable?: boolean }) {
   useEffect(() => {
+    const siteUrl = (import.meta.env.VITE_SITE_URL || window.location.origin).replace(/\/$/, "");
+    const canonicalUrl = `${siteUrl}${window.location.pathname}`;
+    const imageUrl = `${siteUrl}/og-image.png`;
+
     document.title = title;
-    const descriptionTag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (descriptionTag) descriptionTag.content = description;
-    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) canonical.href = window.location.href.split("#")[0];
-  }, [title, description]);
+
+    const setMeta = (selector: string, attribute: "name" | "property", key: string, content: string) => {
+      let tag = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.setAttribute(attribute, key);
+        document.head.appendChild(tag);
+      }
+      tag.content = content;
+    };
+
+    const setLink = (rel: string, href: string) => {
+      let tag = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!tag) {
+        tag = document.createElement("link");
+        tag.rel = rel;
+        document.head.appendChild(tag);
+      }
+      tag.href = href;
+    };
+
+    setMeta('meta[name="description"]', "name", "description", description);
+    setMeta('meta[name="robots"]', "name", "robots", indexable ? "index, follow, max-image-preview:large" : "noindex, nofollow");
+    setMeta('meta[property="og:title"]', "property", "og:title", title);
+    setMeta('meta[property="og:description"]', "property", "og:description", description);
+    setMeta('meta[property="og:type"]', "property", "og:type", "website");
+    setMeta('meta[property="og:site_name"]', "property", "og:site_name", "Plotline");
+    setMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    setMeta('meta[property="og:image"]', "property", "og:image", imageUrl);
+    setMeta('meta[property="og:image:alt"]', "property", "og:image:alt", "Plotline — make the next chapter visible.");
+    setMeta('meta[name="twitter:card"]', "name", "twitter:card", "summary_large_image");
+    setMeta('meta[name="twitter:title"]', "name", "twitter:title", title);
+    setMeta('meta[name="twitter:description"]', "name", "twitter:description", description);
+    setMeta('meta[name="twitter:image"]', "name", "twitter:image", imageUrl);
+    setLink("canonical", canonicalUrl);
+  }, [title, description, indexable]);
   return null;
 }
 
@@ -399,11 +466,11 @@ function HowItWorks() {
           <div className={stepHead}>
             <span className="grid size-9 place-items-center bg-ink font-display text-lg font-bold text-cream">1</span>
             <h3 className={stepTitle}>Describe the chapter</h3>
-            <p className="mt-3 text-ink/75">Write what you are about to do. A move, a launch, a new job. Plotline AI drafts the plan.</p>
+            <p className="mt-3 text-ink/75">Write what you are about to do. A move, a launch, a new job. Plotline creates a suggested milestone plan.</p>
           </div>
           <div className={stepVisual}>
             <span className="block text-xs text-ink/60">Your description</span>
-            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos in September and need a place sorted before I go.</div>
+            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos and need a place sorted before I go.</div>
             <div className="mt-3 inline-flex items-center gap-2 bg-ink px-3 py-1.5 text-sm font-semibold text-cream">Build my plot</div>
           </div>
         </li>
@@ -431,7 +498,7 @@ function HowItWorks() {
           <div className={stepHead}>
             <span className="grid size-9 place-items-center bg-ink font-display text-lg font-bold text-cream">3</span>
             <h3 className={stepTitle}>Move through it</h3>
-            <p className="mt-3 text-ink/75">Tap a milestone to set where you are. When plans change, describe the change and Plotline AI reworks what is left.</p>
+            <p className="mt-3 text-ink/75">Tap a milestone to set where you are. When plans change, describe the change and Plotline planning assistant reworks what is left.</p>
           </div>
           <div className={stepVisual}>
             <ul className="space-y-3">
@@ -455,31 +522,31 @@ function AiSection() {
   return (
     <section id="ai" className="scroll-mt-[76px] border-b-2 border-ink bg-smoke px-section py-[80px] text-cream md:py-[120px]" aria-labelledby="ai-heading">
       <div className="max-w-[760px]">
-        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-lime">Plotline AI</span>
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-lime">Plotline planning assistant</span>
         <h2 id="ai-heading" className={cn(h2Section, "mt-4")}>Describe the change. Get the path.</h2>
-        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-cream/75">Write a few sentences about what you are about to do and Plotline AI drafts the milestones. When plans move, tell it what changed and it reworks the dates of what is left. You review everything before it is saved.</p>
+        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-cream/75">Write a few sentences about what you are about to do and Plotline creates a suggested path of milestones. When plans move, tell it what changed and it reworks the dates of what is left. You review everything before it is saved.</p>
       </div>
 
       <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2">
         <article className={card}>
           <div className="p-7 md:p-9">
-            <h3 className={tileTitle}>Build with AI</h3>
+            <h3 className={tileTitle}>Get a suggested path</h3>
             <p className="mt-3 max-w-[44ch] text-cream/75">Describe the chapter in your own words. You get milestones with dates, ready to edit, reorder or delete before you use the plot.</p>
           </div>
           <div className="mt-auto border-t-2 border-cream/80 bg-paper p-6 text-ink md:p-7" aria-hidden="true">
             <span className="block text-xs text-ink/60">Your description</span>
-            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos in September and need a place sorted before I go.</div>
+            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos and need a place sorted before I go.</div>
             <ul className="mt-4 space-y-2">
-              <li className={row}><span className="font-medium">Find apartments</span><span className="text-xs text-ink/60">3 Sep 2026</span></li>
-              <li className={row}><span className="font-medium">Inspect apartments</span><span className="text-xs text-ink/60">10 Sep 2026</span></li>
-              <li className={row}><span className="font-medium">Pay deposit</span><span className="text-xs text-ink/60">18 Sep 2026</span></li>
+              <li className={row}><span className="font-medium">Find apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[0].date)}</span></li>
+              <li className={row}><span className="font-medium">Inspect apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[1].date)}</span></li>
+              <li className={row}><span className="font-medium">Pay deposit</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[2].date)}</span></li>
             </ul>
           </div>
         </article>
 
         <article className={card}>
           <div className="p-7 md:p-9">
-            <h3 className={tileTitle}>Adjust with AI</h3>
+            <h3 className={tileTitle}>Rework my path</h3>
             <p className="mt-3 max-w-[44ch] text-cream/75">Say what changed, such as a delayed start or a new deadline. Completed milestones stay as they are, and you approve the new dates before they apply.</p>
           </div>
           <div className="mt-auto border-t-2 border-cream/80 bg-paper p-6 text-ink md:p-7" aria-hidden="true">
@@ -495,7 +562,7 @@ function AiSection() {
       </div>
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link to="/create?ai=1" className={btnLight}>Build with AI <ArrowRight size={18} /></Link>
+        <Link to="/create?ai=1" className={btnLight}>Get a suggested path <ArrowRight size={18} /></Link>
         <Link to="/create" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">Create a plot yourself</Link>
       </div>
     </section>
@@ -552,7 +619,7 @@ function Features() {
         <article className="flex flex-col justify-between gap-8 border-2 border-ink bg-blue p-7 text-cream md:col-span-2">
           <div>
             <h3 className={tileTitle}>Stays on your device</h3>
-            <p className="mt-3 text-cream/85">No account. Your plots and what you write to Plotline AI stay in your browser.</p>
+            <p className="mt-3 text-cream/85">No account. Your plots and planning prompts stay in your browser.</p>
           </div>
           <Lock size={30} aria-hidden="true" />
         </article>
@@ -564,7 +631,7 @@ function Features() {
           </div>
           <div className="border-2 border-ink bg-paper p-3 text-sm" aria-hidden="true">
             <b className="font-semibold">Pay deposit</b>
-            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink/60"><CalendarDays size={13} /> 18 Sep 2026</div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink/60"><CalendarDays size={13} /> {formatDate(examplePlots[1].milestones[2].date)}</div>
           </div>
         </article>
       </div>
@@ -573,9 +640,9 @@ function Features() {
 }
 
 const faqs = [
-  { q: "What is Plotline AI?", a: "A planning tool that turns a short description into a draft path of milestones, and reworks the dates of unfinished milestones when plans change. Completed milestones stay as they are." },
+  { q: "How does the planning assistant work?", a: "The current version uses built-in planning rules in your browser to suggest milestones and timing changes. It does not connect to a live AI model. Review and edit every suggestion before applying it." },
   { q: "Is the plan it gives me final?", a: "No. It is a draft. Edit, reorder or remove any milestone, and check every date before you apply it." },
-  { q: "Does Plotline AI send what I write anywhere?", a: "No. It runs in your browser, so your description stays on your device, like the rest of your plots." },
+  { q: "Does Plotline send what I write anywhere?", a: "No. Your description and plots are processed in your browser and are not sent to an AI provider or Plotline server." },
   { q: "Do I need an account?", a: "No. Your plots are saved in your browser, so there is nothing to sign up for." },
   { q: "Will my plots show up on my phone and my laptop?", a: "Not yet. A plot lives in the browser where you created it, so another browser or device starts empty. Clearing your browser data also removes your plots." },
   { q: "How is this different from a to-do list?", a: "A to-do list holds tasks. A plot holds the moments of a chapter in order and shows which one you are in." },
@@ -620,9 +687,9 @@ function FinalCta() {
         ))}
       </div>
       <h2 id="cta-heading" className="mt-10 max-w-[16ch] font-display text-[length:clamp(40px,6.5vw,92px)] font-extrabold tracking-[-.05em] leading-[.95]">You already know the chapter. Give it a path.</h2>
-      <p className="mt-6 max-w-[48ch] text-lg text-cream/75">Describe it and let Plotline AI draft the milestones, or add them yourself. You can reorder them whenever the plan changes.</p>
+      <p className="mt-6 max-w-[48ch] text-lg text-cream/75">Describe it and get a suggested set of milestones, or add them yourself. You can reorder them whenever the plan changes.</p>
       <div className="mt-9 flex flex-wrap items-center gap-6">
-        <Link to="/create?ai=1" className={btnLight}>Build with AI <ArrowRight size={18} /></Link>
+        <Link to="/create?ai=1" className={btnLight}>Get a suggested path <ArrowRight size={18} /></Link>
         <Link to="/create" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">Create a plot yourself</Link>
         <Link to="/plots" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">See your plots</Link>
       </div>
@@ -648,16 +715,16 @@ function Home() {
 
   return (
     <main>
-      <Seo title="Plotline — See the path." description="Turn a big, messy chapter into a visual path of milestones. Describe it and Plotline AI drafts the plan." />
+      <Seo title="Plotline — Make the next chapter visible" description="Turn a major goal or life change into a clear path of milestones. Plan the important moments, track your progress and adapt when things change." indexable />
 
       <section className="relative overflow-hidden border-b-2 border-ink bg-orange px-section py-[48px] md:py-[72px] lg:py-[88px]">
         <div className="pointer-events-none absolute inset-0 animate-pattern-drift bg-[radial-gradient(var(--color-ink)_1.3px,transparent_1.3px)] bg-[length:18px_18px] opacity-70 [mask-image:linear-gradient(90deg,black_0%,transparent_78%)]" aria-hidden="true" />
         <div className="relative z-[1] grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-[5vw]">
           <div className="animate-rise-in">
             <h1 className={cn(heroH1, "text-balance")}>Make the next chapter visible.</h1>
-            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed sm:text-xl">Describe a big change and Plotline AI drafts the milestones. Then mark where you are and see what comes next.</p>
+            <p className="mt-6 max-w-[46ch] text-lg leading-relaxed sm:text-xl">Describe a big change and Plotline suggests the milestones. Then mark where you are and see what comes next.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Link to="/create?ai=1" className={btnDark}>Build with AI</Link>
+              <Link to="/create?ai=1" className={btnDark}>Get a suggested path</Link>
               <Link to="/create" className={textLink}>Create a plot yourself</Link>
               <a href="#how" className={textLink}>See how it works</a>
             </div>
@@ -810,9 +877,10 @@ const legalDocs = {
     description: "How Plotline handles information and local data.",
     intro: "Plotline is a browser-based tool for turning a major chapter or goal into a visual sequence of milestones. This policy explains what information the current version of Plotline handles.",
     sections: [
-      { id: "what-we-store", title: "What we store", body: "Your plots are stored in your browser using local storage. They may include chapter names, descriptions, dates, milestone titles, notes, and progress states that you enter. Plotline AI runs in your browser and does not send your prompt or plot to a server. If that changes, this policy will be updated before it does." },
+      { id: "what-we-store", title: "What we store", body: "Your plots are stored in your browser using local storage. They may include chapter names, descriptions, dates, milestone titles, notes, and progress states that you enter. The planning assistant uses built-in rules in your browser. It does not send your prompt or plot to a server. If that changes, this policy will be updated before it does." },
       { id: "what-we-collect", title: "What we collect", body: "Plotline does not require an account, collect a name or email address for this feature, or use advertising trackers. We do not operate a backend database for your plots, and no prompts or plot details are sent to an AI provider." },
-      { id: "your-responsibility", title: "Your responsibility", body: "Because plot data is stored locally, clearing browser storage, using a different browser or device, or certain browser privacy settings may remove access to saved plots. Do not use Plotline as the sole record for critical information." },
+      { id: "external-services", title: "External services", body: "The site loads typefaces from Google Fonts. When a page loads, your browser requests font files directly from Google, which may receive standard connection information such as your IP address and browser details. Your plots and planning prompts are not included in those requests. System fonts are used if remote fonts are unavailable." },
+      { id: "your-responsibility", title: "Your responsibility", body: "Because plot data is stored locally, clearing browser storage, using a different browser or device, or certain browser privacy settings may remove access to saved plots. You can download a JSON backup from Your plots and restore it in another browser. Keep backup files private and store them somewhere secure. Do not use Plotline as the sole record for critical information." },
       { id: "changes", title: "Changes", body: "This policy will be updated before any AI provider, server-side processing, analytics, or other service changes how information is handled." },
     ],
   },
@@ -823,7 +891,7 @@ const legalDocs = {
     intro: "By using Plotline, you agree to use the product responsibly and to these terms. Plotline is a planning and visualization tool, not professional, legal, financial, medical, or other expert advice.",
     sections: [
       { id: "the-product", title: "The product", body: "Plotline lets you create and manage personal chapter timelines in your browser. Features may change, be removed, or become unavailable without notice." },
-      { id: "your-content", title: "Your content", body: "You remain responsible for the information you enter into Plotline. Keep independent copies of anything important. The current version stores plot data locally on your device." },
+      { id: "your-content", title: "Your content", body: "You remain responsible for the information you enter into Plotline. Keep independent copies of anything important. The current version stores plot data locally on your device. You are responsible for downloading and protecting any backup files you create." },
       { id: "acceptable-use", title: "Acceptable use", body: "Do not use Plotline to store unlawful content, interfere with the service, or attempt unauthorized access to systems or data." },
       { id: "no-guarantees", title: "No guarantees", body: "Plotline is provided on an “as available” basis. We do not guarantee that the service will always be available, error-free, or that locally stored data will never be lost." },
       { id: "changes-to-terms", title: "Changes to these terms", body: "These terms may be updated as the product develops. Continued use of Plotline after an update means you accept the revised terms." },
@@ -838,7 +906,7 @@ function LegalPage({ type }: { type: "privacy" | "terms" }) {
       <Seo title={doc.seoTitle} description={doc.description} />
       <Link to="/" className={backLink}><ArrowLeft size={16} /> Back home</Link>
       <h1 className={cn(pageH1, "mt-8")}>{doc.title}</h1>
-      <p className="mt-4 text-sm text-ink/65">Last updated October 5, 2026</p>
+      <p className="mt-4 text-sm text-ink/65">Last updated December 20, 2026</p>
 
       <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-[6vw]">
         <nav className="self-start border-2 border-ink bg-cream p-5 lg:sticky lg:top-[100px]" aria-label="On this page">
@@ -952,11 +1020,11 @@ function CreatePlot({ onCreate }: { onCreate: (plot: Plotline) => void }) {
 
       <section className="mt-8 flex flex-col gap-4 border-2 border-ink bg-lime p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="max-w-[48ch]">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em]">Plotline AI</span>
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em]">Plotline planning assistant</span>
           <h2 className="mt-2 font-display text-2xl font-bold tracking-[-.04em]">Start with the idea, not a blank form.</h2>
           <p className="mt-2 text-sm text-ink/75">Describe what you want to do and get a milestone plan you can make your own.</p>
         </div>
-        <button type="button" className={cn(btnDark, "flex-none")} onClick={() => setAiOpen(true)}>Build with AI</button>
+        <button type="button" className={cn(btnDark, "flex-none")} onClick={() => setAiOpen(true)}>Get a suggested path</button>
       </section>
 
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)] lg:gap-[5vw]">
@@ -1083,7 +1151,61 @@ function MiniPath({ milestones }: { milestones: Milestone[] }) {
   );
 }
 
-function Plots({ plots }: { plots: Plotline[] }) {
+function Plots({ plots, onImport }: { plots: Plotline[]; onImport: (incoming: Plotline[]) => void }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [backupFeedback, setBackupFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+
+  const exportBackup = () => {
+    if (plots.length === 0) return;
+    const backup = {
+      format: "plotline-backup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      plots,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `plotline-backup-${todayISO()}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    setBackupFeedback({ kind: "success", text: "Backup downloaded. Keep the file somewhere private and safe." });
+  };
+
+  const importBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    try {
+      if (file.size > 2 * 1024 * 1024) throw new Error("This backup is larger than 2 MB.");
+      const parsed: unknown = JSON.parse(await file.text());
+      const incoming = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && "plots" in parsed
+          ? (parsed as { plots?: unknown }).plots
+          : null;
+      if (!Array.isArray(incoming) || incoming.length === 0 || !incoming.every(isPlot)) {
+        throw new Error("This file does not contain a valid Plotline backup.");
+      }
+      onImport(incoming);
+      setBackupFeedback({
+        kind: "success",
+        text: `${incoming.length} ${incoming.length === 1 ? "plot" : "plots"} restored. Matching plot IDs were updated; other plots were kept.`,
+      });
+    } catch (error) {
+      setBackupFeedback({
+        kind: "error",
+        text: error instanceof Error ? error.message : "The backup could not be read.",
+      });
+    } finally {
+      input.value = "";
+    }
+  };
+
   return (
     <main className={pagePad}>
       <Seo title="Your plots — Plotline" description="See and continue the chapters you have mapped in Plotline." />
@@ -1092,8 +1214,18 @@ function Plots({ plots }: { plots: Plotline[] }) {
           <h1 className={pageH1}>Your plots</h1>
           <p className={cn(leadText, "mt-4")}>{plots.length === 0 ? "Nothing here yet." : `${plots.length} ${plots.length === 1 ? "plot" : "plots"} saved in this browser.`}</p>
         </div>
-        <Link to="/create" className={btnDark}><Plus size={18} /> New plot</Link>
+        <div className="flex flex-wrap gap-3">
+          <input ref={fileInputRef} type="file" accept="application/json,.json" className="sr-only" onChange={importBackup} aria-label="Choose a Plotline backup file" />
+          <button type="button" className={cn(btn, "min-h-10 px-3 text-sm")} onClick={exportBackup} disabled={plots.length === 0}>Download backup</button>
+          <button type="button" className={cn(btn, "min-h-10 px-3 text-sm")} onClick={() => fileInputRef.current?.click()}>Restore backup</button>
+          <Link to="/create" className={cn(btnDark, "min-h-10 px-3 text-sm")}><Plus size={18} /> New plot</Link>
+        </div>
       </div>
+      {backupFeedback && (
+        <p role={backupFeedback.kind === "error" ? "alert" : "status"} className={cn("mt-5 border-2 border-ink p-3 text-sm", backupFeedback.kind === "error" ? "bg-pink" : "bg-lime")}>
+          {backupFeedback.text}
+        </p>
+      )}
 
       {plots.length === 0 ? (
         <div className="mt-12 flex flex-col items-start gap-8 border-2 border-dashed border-ink p-8 md:p-12">
@@ -1259,7 +1391,7 @@ function PlotPage({
               <p className="mt-2 text-ink/70">Select a milestone to change where you are. Use the arrows to reorder, or drag the handle on a computer.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Adjust with AI</button>
+              <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Rework my path</button>
               <button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/60 hover:text-[#b00020]" onClick={deletePlot}><Trash2 size={15} /> Delete plot</button>
             </div>
           </div>
@@ -1447,27 +1579,41 @@ function NotFound() {
 
 function App() {
   const [plots, setPlots] = useState<Plotline[]>(loadPlots);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
-  useEffect(() => {
+  const persistPlots = (next: Plotline[]) => {
+    setPlots(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(plots));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setStorageWarning(null);
     } catch {
-      // Storage can be full or blocked (private mode). The app keeps working in memory.
+      setStorageWarning("Your browser is not saving Plotline changes. They will be lost when this tab closes. Download a backup if you can.");
     }
-  }, [plots]);
+  };
 
-  const createPlot = (plot: Plotline) => setPlots((current) => [...current, plot]);
-  const updatePlot = (plot: Plotline) => setPlots((current) => current.map((item) => item.id === plot.id ? plot : item));
-  const deletePlot = (id: string) => setPlots((current) => current.filter((item) => item.id !== id));
+  const createPlot = (plot: Plotline) => persistPlots([...plots, plot]);
+  const updatePlot = (plot: Plotline) => persistPlots(plots.map((item) => item.id === plot.id ? plot : item));
+  const deletePlot = (id: string) => persistPlots(plots.filter((item) => item.id !== id));
+  const importPlots = (incoming: Plotline[]) => {
+    const merged = new Map<string, Plotline>();
+    plots.forEach((plot) => merged.set(plot.id, plot));
+    incoming.forEach((plot) => merged.set(plot.id, plot));
+    persistPlots(Array.from(merged.values()));
+  };
 
   return (
     <BrowserRouter>
       <ScrollToTop />
       <Header />
+      {storageWarning && (
+        <div role="alert" className="border-b-2 border-ink bg-pink px-bar py-3 text-sm font-semibold">
+          {storageWarning}
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
-        <Route path="/plots" element={<Plots plots={plots} />} />
+        <Route path="/plots" element={<Plots plots={plots} onImport={importPlots} />} />
         <Route path="/plot/:id" element={<PlotPage plots={plots} onUpdate={updatePlot} onDelete={deletePlot} />} />
         <Route path="/privacy" element={<LegalPage type="privacy" />} />
         <Route path="/terms" element={<LegalPage type="terms" />} />
