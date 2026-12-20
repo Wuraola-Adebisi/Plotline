@@ -39,6 +39,10 @@ npm run dev
 
 React 19, TypeScript, Vite, React Router, Tailwind CSS v4 and lucide-react. Design tokens and the font stack are in `src/index.css`.
 
+## Maintenance
+
+GitHub Actions runs lint, a production build and an npm vulnerability report on pull requests. Dependabot checks npm packages and GitHub Actions weekly. Compatible dependency security fixes are kept in the lockfile.
+
 ## Deployment and SEO
 
 Deployed on Vercel. `vercel.json` rewrites client-side routes to `index.html`, allowing direct visits and refreshes on application routes.
