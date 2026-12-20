@@ -13,6 +13,10 @@ Plotline turns a major goal or life change into a visual path of meaningful mile
 
 ## Run locally
 
+Use Node.js 22.12 or newer.
+
+Copy `.env.example` to `.env` and set `VITE_SITE_URL` to the canonical public origin before building for a different domain.
+
 ```bash
 npm install
 npm run dev
