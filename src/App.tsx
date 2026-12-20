@@ -1429,6 +1429,7 @@ function PlotPage({
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [milestoneEditor, setMilestoneEditor] = useState<{ id?: string; title: string; date: string; note: string } | null>(null);
+  const [plotEditor, setPlotEditor] = useState<{ title: string; description: string; startDate: string } | null>(null);
 
   const progress = useMemo(() => {
     if (!plot?.milestones.length) return 0;
@@ -1489,6 +1490,12 @@ function PlotPage({
     onUpdate({ ...plot, milestones: next });
   };
 
+  const savePlotDetails = () => {
+    if (!plotEditor || !plotEditor.title.trim()) return;
+    onUpdate({ ...plot, title: plotEditor.title.trim(), description: plotEditor.description.trim(), startDate: plotEditor.startDate });
+    setPlotEditor(null);
+  };
+
   const saveMilestone = () => {
     if (!milestoneEditor || !milestoneEditor.title.trim()) return;
     const nextMilestones = milestoneEditor.id
@@ -1536,6 +1543,7 @@ function PlotPage({
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => setMilestoneEditor({ title: "", date: "", note: "" })}><Plus size={16} /> Add milestone</button>
               <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => downloadPlotMarkdown(plot)}><Download size={16} /> Export .md</button>
+              <button type="button" className={cn(btn, "min-h-10 px-3")} onClick={() => setPlotEditor({ title: plot.title, description: plot.description || "", startDate: plot.startDate })}><Pencil size={15} /> Edit details</button>
               <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Rework my path</button>
               <button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/60 hover:text-[#b00020]" onClick={deletePlot}><Trash2 size={15} /> Delete plot</button>
             </div>
@@ -1675,6 +1683,19 @@ function PlotPage({
         <p className="flex items-center gap-3 font-semibold"><ArrowDownRight size={28} className="text-blue" /> Progress does not need to be linear.</p>
         <Link to="/create" className={btnDark}>Start another chapter <Plus size={18} /></Link>
       </section>
+      {plotEditor && (
+        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPlotEditor(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="plot-dialog-title" className="my-8 w-full max-w-[560px] border-2 border-ink bg-paper p-6 shadow-[8px_8px_0_var(--color-lime)] sm:p-8">
+            <div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.12em] text-ink/60">Plot details</p><h2 id="plot-dialog-title" className="mt-2 font-display text-3xl font-bold tracking-[-.04em]">Update this chapter.</h2></div><button type="button" className="grid size-10 flex-none place-items-center border-2 border-ink bg-cream" onClick={() => setPlotEditor(null)} aria-label="Close editor"><X size={18} /></button></div>
+            <div className="mt-7 space-y-5">
+              <label className="block"><span className={labelText}>Chapter name</span><input autoFocus className={field} value={plotEditor.title} onChange={(event) => setPlotEditor({ ...plotEditor, title: event.target.value })} /></label>
+              <label className="block"><span className={labelText}>Description <span className="font-normal text-ink/60">(optional)</span></span><textarea rows={3} className={field} value={plotEditor.description} onChange={(event) => setPlotEditor({ ...plotEditor, description: event.target.value })} /></label>
+              <label className="block"><span className={labelText}>Starting point</span><input type="date" className={dateInput} value={plotEditor.startDate} onChange={(event) => setPlotEditor({ ...plotEditor, startDate: event.target.value })} /></label>
+            </div>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" className={cn(btn, "min-h-10")} onClick={() => setPlotEditor(null)}>Cancel</button><button type="button" className={cn(btnDark, "min-h-10")} disabled={!plotEditor.title.trim()} onClick={savePlotDetails}><Check size={16} /> Save changes</button></div>
+          </section>
+        </div>
+      )}
       {milestoneEditor && (
         <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-ink/65 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setMilestoneEditor(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="milestone-dialog-title" className="my-8 w-full max-w-[560px] border-2 border-ink bg-paper p-6 shadow-[8px_8px_0_var(--color-lime)] sm:p-8">
