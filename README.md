@@ -1,6 +1,6 @@
 # Plotline
 
-Live: https://plotline-lac.vercel.app
+Live: https://www.tryplotlinestudio.com
 
 Plotline turns a major goal or life change into a visual path of meaningful milestones. Create a path by hand or use the built-in planning assistant to generate an editable starting point. Each milestone can be upcoming, current or complete, and the path can be reordered as circumstances change.
 
