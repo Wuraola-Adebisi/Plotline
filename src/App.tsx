@@ -470,7 +470,7 @@ function HowItWorks() {
           </div>
           <div className={stepVisual}>
             <span className="block text-xs text-ink/60">Your description</span>
-            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos in September and need a place sorted before I go.</div>
+            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos and need a place sorted before I go.</div>
             <div className="mt-3 inline-flex items-center gap-2 bg-ink px-3 py-1.5 text-sm font-semibold text-cream">Build my plot</div>
           </div>
         </li>
@@ -535,7 +535,7 @@ function AiSection() {
           </div>
           <div className="mt-auto border-t-2 border-cream/80 bg-paper p-6 text-ink md:p-7" aria-hidden="true">
             <span className="block text-xs text-ink/60">Your description</span>
-            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos in September and need a place sorted before I go.</div>
+            <div className="border-b-2 border-line pb-2 text-[15px] leading-snug">I am moving to Lagos and need a place sorted before I go.</div>
             <ul className="mt-4 space-y-2">
               <li className={row}><span className="font-medium">Find apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[0].date)}</span></li>
               <li className={row}><span className="font-medium">Inspect apartments</span><span className="text-xs text-ink/60">{formatDate(examplePlots[1].milestones[1].date)}</span></li>
