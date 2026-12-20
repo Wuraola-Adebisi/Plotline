@@ -254,7 +254,7 @@ function downloadPlotMarkdown(plot: Plotline) {
 function duplicatePlotCopy(plot: Plotline): Plotline {
   return {
     ...plot,
-    id: `${slugify(plot.title) || "plot"}-copy-${Date.now()}`,
+    id: `${slugify(plot.title) || "plot"}-copy-${crypto.randomUUID()}`,
     title: `${plot.title} (copy)`,
     milestones: plot.milestones.map((milestone) => ({ ...milestone, id: crypto.randomUUID() })),
   };
@@ -1496,6 +1496,18 @@ function PlotPage({
     setPlotEditor(null);
   };
 
+  const deleteMilestone = () => {
+    if (!milestoneEditor?.id || !window.confirm("Delete this milestone?")) return;
+    const removed = plot.milestones.find((item) => item.id === milestoneEditor.id);
+    const next = plot.milestones.filter((item) => item.id !== milestoneEditor.id);
+    if (removed?.status === "current") {
+      const nextUpcoming = next.findIndex((item) => item.status === "upcoming");
+      if (nextUpcoming >= 0) next[nextUpcoming] = { ...next[nextUpcoming], status: "current" };
+    }
+    onUpdate({ ...plot, milestones: next });
+    setMilestoneEditor(null);
+  };
+
   const saveMilestone = () => {
     if (!milestoneEditor || !milestoneEditor.title.trim()) return;
     const nextMilestones = milestoneEditor.id
@@ -1705,7 +1717,7 @@ function PlotPage({
               <label className="block"><span className={labelText}>Date <span className="font-normal text-ink/60">(optional)</span></span><input type="date" className={dateInput} value={milestoneEditor.date} onChange={(event) => setMilestoneEditor({ ...milestoneEditor, date: event.target.value })} /></label>
               <label className="block"><span className={labelText}>Note <span className="font-normal text-ink/60">(optional)</span></span><textarea rows={3} className={field} value={milestoneEditor.note} onChange={(event) => setMilestoneEditor({ ...milestoneEditor, note: event.target.value })} placeholder="Add context or a reminder." /></label>
             </div>
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" className={cn(btn, "min-h-10")} onClick={() => setMilestoneEditor(null)}>Cancel</button><button type="button" className={cn(btnDark, "min-h-10")} disabled={!milestoneEditor.title.trim()} onClick={saveMilestone}><Check size={16} /> Save milestone</button></div>
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between"><div>{milestoneEditor.id && <button type="button" className="inline-flex min-h-10 items-center gap-2 px-2 text-sm font-semibold text-[#a00020] underline-offset-4 hover:underline" onClick={deleteMilestone}><Trash2 size={15} /> Delete milestone</button>}</div><div className="flex flex-col-reverse gap-3 sm:flex-row"><button type="button" className={cn(btn, "min-h-10")} onClick={() => setMilestoneEditor(null)}>Cancel</button><button type="button" className={cn(btnDark, "min-h-10")} disabled={!milestoneEditor.title.trim()} onClick={saveMilestone}><Check size={16} /> Save milestone</button></div></div>
           </section>
         </div>
       )}
