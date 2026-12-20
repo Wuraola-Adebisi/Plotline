@@ -116,11 +116,11 @@ function buildMockReplan(prompt: string, plot: Plot): Proposal {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
     seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
   };
-  const duration = text.match(/\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s*(day|week|month)s?\\b/);
+  const duration = text.match(/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(day|week|month)s?\b/);
   const amount = duration ? Number(duration[1]) || numberWords[duration[1]] : 0;
   const unitDays = duration?.[2] === "week" ? 7 : duration?.[2] === "month" ? 30 : 1;
-  const earlier = /\\b(earlier|sooner|deadline moved up|brought forward|moved forward)\\b/.test(text);
-  const later = /\\b(delay(?:ed)?|later|more time|blocked|pushed back|postponed|rescheduled|moved back|slipped)\\b/.test(text);
+  const earlier = /\b(earlier|sooner|deadline moved up|brought forward|moved forward)\b/.test(text);
+  const later = /\b(delay(?:ed)?|later|more time|blocked|pushed back|postponed|rescheduled|moved back|slipped)\b/.test(text);
   const direction = earlier ? -1 : 1;
   const shift = amount > 0 ? amount * unitDays * direction : earlier ? -7 : later ? 7 : 3;
   const completed = plot.milestones.filter((item) => item.status === "complete");
