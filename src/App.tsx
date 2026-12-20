@@ -148,10 +148,21 @@ function loadPlots(): Plotline[] {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed.filter(isPlot);
+      if (Array.isArray(parsed)) {
+        const starter = examplePlots.find((plot) => plot.id === "moving-to-lagos");
+        return parsed.filter(isPlot).filter((plot) => {
+          const isUnmodifiedStarter = starter &&
+            plot.id === starter.id &&
+            plot.title === starter.title &&
+            plot.description === starter.description &&
+            plot.startDate === starter.startDate &&
+            JSON.stringify(plot.milestones) === JSON.stringify(starter.milestones);
+          return !isUnmodifiedStarter;
+        });
+      }
     }
   } catch {
-    // Fall through to the seed plot.
+    // Invalid or unavailable browser data starts with an empty library.
   }
   return [];
 }
