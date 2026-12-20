@@ -845,7 +845,7 @@ const legalDocs = {
     sections: [
       { id: "what-we-store", title: "What we store", body: "Your plots are stored in your browser using local storage. They may include chapter names, descriptions, dates, milestone titles, notes, and progress states that you enter. The planning assistant uses built-in rules in your browser. It does not send your prompt or plot to a server. If that changes, this policy will be updated before it does." },
       { id: "what-we-collect", title: "What we collect", body: "Plotline does not require an account, collect a name or email address for this feature, or use advertising trackers. We do not operate a backend database for your plots, and no prompts or plot details are sent to an AI provider." },
-      { id: "your-responsibility", title: "Your responsibility", body: "Because plot data is stored locally, clearing browser storage, using a different browser or device, or certain browser privacy settings may remove access to saved plots. Do not use Plotline as the sole record for critical information." },
+      { id: "your-responsibility", title: "Your responsibility", body: "Because plot data is stored locally, clearing browser storage, using a different browser or device, or certain browser privacy settings may remove access to saved plots. You can download a JSON backup from Your plots and restore it in another browser. Keep backup files private and store them somewhere secure. Do not use Plotline as the sole record for critical information." },
       { id: "changes", title: "Changes", body: "This policy will be updated before any AI provider, server-side processing, analytics, or other service changes how information is handled." },
     ],
   },
@@ -856,7 +856,7 @@ const legalDocs = {
     intro: "By using Plotline, you agree to use the product responsibly and to these terms. Plotline is a planning and visualization tool, not professional, legal, financial, medical, or other expert advice.",
     sections: [
       { id: "the-product", title: "The product", body: "Plotline lets you create and manage personal chapter timelines in your browser. Features may change, be removed, or become unavailable without notice." },
-      { id: "your-content", title: "Your content", body: "You remain responsible for the information you enter into Plotline. Keep independent copies of anything important. The current version stores plot data locally on your device." },
+      { id: "your-content", title: "Your content", body: "You remain responsible for the information you enter into Plotline. Keep independent copies of anything important. The current version stores plot data locally on your device. You are responsible for downloading and protecting any backup files you create." },
       { id: "acceptable-use", title: "Acceptable use", body: "Do not use Plotline to store unlawful content, interfere with the service, or attempt unauthorized access to systems or data." },
       { id: "no-guarantees", title: "No guarantees", body: "Plotline is provided on an “as available” basis. We do not guarantee that the service will always be available, error-free, or that locally stored data will never be lost." },
       { id: "changes-to-terms", title: "Changes to these terms", body: "These terms may be updated as the product develops. Continued use of Plotline after an update means you accept the revised terms." },
@@ -871,7 +871,7 @@ function LegalPage({ type }: { type: "privacy" | "terms" }) {
       <Seo title={doc.seoTitle} description={doc.description} indexable />
       <Link to="/" className={backLink}><ArrowLeft size={16} /> Back home</Link>
       <h1 className={cn(pageH1, "mt-8")}>{doc.title}</h1>
-      <p className="mt-4 text-sm text-ink/65">Last updated October 5, 2026</p>
+      <p className="mt-4 text-sm text-ink/65">Last updated December 20, 2026</p>
 
       <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-[6vw]">
         <nav className="self-start border-2 border-ink bg-cream p-5 lg:sticky lg:top-[100px]" aria-label="On this page">
@@ -1565,7 +1565,8 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/create" element={<CreatePlot onCreate={createPlot} />} />
         <Route path="/plots" element={<Plots plots={plots} onImport={(incoming) => setPlots((current) => {
-          const merged = new Map(current.map((plot) => [plot.id, plot]));
+          const merged = new Map<string, Plotline>();
+          current.forEach((plot) => merged.set(plot.id, plot));
           incoming.forEach((plot) => merged.set(plot.id, plot));
           return Array.from(merged.values());
         })} />} />
