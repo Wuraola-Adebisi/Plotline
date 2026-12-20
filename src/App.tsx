@@ -488,7 +488,7 @@ function AiSection() {
   return (
     <section id="ai" className="scroll-mt-[76px] border-b-2 border-ink bg-smoke px-section py-[80px] text-cream md:py-[120px]" aria-labelledby="ai-heading">
       <div className="max-w-[760px]">
-        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-lime">Plotline AI</span>
+        <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em] text-lime">Plotline planning assistant</span>
         <h2 id="ai-heading" className={cn(h2Section, "mt-4")}>Describe the change. Get the path.</h2>
         <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-cream/75">Write a few sentences about what you are about to do and Plotline creates a suggested path of milestones. When plans move, tell it what changed and it reworks the dates of what is left. You review everything before it is saved.</p>
       </div>
@@ -528,7 +528,7 @@ function AiSection() {
       </div>
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Link to="/create?ai=1" className={btnLight}>Build with AI <ArrowRight size={18} /></Link>
+        <Link to="/create?ai=1" className={btnLight}>Get a suggested path <ArrowRight size={18} /></Link>
         <Link to="/create" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">Create a plot yourself</Link>
       </div>
     </section>
@@ -585,7 +585,7 @@ function Features() {
         <article className="flex flex-col justify-between gap-8 border-2 border-ink bg-blue p-7 text-cream md:col-span-2">
           <div>
             <h3 className={tileTitle}>Stays on your device</h3>
-            <p className="mt-3 text-cream/85">No account. Your plots and what you write to Plotline AI stay in your browser.</p>
+            <p className="mt-3 text-cream/85">No account. Your plots and planning prompts stay in your browser.</p>
           </div>
           <Lock size={30} aria-hidden="true" />
         </article>
@@ -606,9 +606,9 @@ function Features() {
 }
 
 const faqs = [
-  { q: "What is Plotline AI?", a: "The current version uses built-in planning rules in your browser to suggest milestones and timing changes. It does not connect to a live AI model. Review and edit every suggestion before applying it." },
+  { q: "How does the planning assistant work?", a: "The current version uses built-in planning rules in your browser to suggest milestones and timing changes. It does not connect to a live AI model. Review and edit every suggestion before applying it." },
   { q: "Is the plan it gives me final?", a: "No. It is a draft. Edit, reorder or remove any milestone, and check every date before you apply it." },
-  { q: "Does Plotline AI send what I write anywhere?", a: "No. Your description and plots are processed in your browser and are not sent to an AI provider or Plotline server." },
+  { q: "Does Plotline send what I write anywhere?", a: "No. Your description and plots are processed in your browser and are not sent to an AI provider or Plotline server." },
   { q: "Do I need an account?", a: "No. Your plots are saved in your browser, so there is nothing to sign up for." },
   { q: "Will my plots show up on my phone and my laptop?", a: "Not yet. A plot lives in the browser where you created it, so another browser or device starts empty. Clearing your browser data also removes your plots." },
   { q: "How is this different from a to-do list?", a: "A to-do list holds tasks. A plot holds the moments of a chapter in order and shows which one you are in." },
@@ -653,9 +653,9 @@ function FinalCta() {
         ))}
       </div>
       <h2 id="cta-heading" className="mt-10 max-w-[16ch] font-display text-[length:clamp(40px,6.5vw,92px)] font-extrabold tracking-[-.05em] leading-[.95]">You already know the chapter. Give it a path.</h2>
-      <p className="mt-6 max-w-[48ch] text-lg text-cream/75">Describe it and let Plotline AI draft the milestones, or add them yourself. You can reorder them whenever the plan changes.</p>
+      <p className="mt-6 max-w-[48ch] text-lg text-cream/75">Describe it and get a suggested set of milestones, or add them yourself. You can reorder them whenever the plan changes.</p>
       <div className="mt-9 flex flex-wrap items-center gap-6">
-        <Link to="/create?ai=1" className={btnLight}>Build with AI <ArrowRight size={18} /></Link>
+        <Link to="/create?ai=1" className={btnLight}>Get a suggested path <ArrowRight size={18} /></Link>
         <Link to="/create" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">Create a plot yourself</Link>
         <Link to="/plots" className="font-semibold text-cream underline underline-offset-4 hover:text-lime">See your plots</Link>
       </div>
@@ -690,7 +690,7 @@ function Home() {
             <h1 className={cn(heroH1, "text-balance")}>Make the next chapter visible.</h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed sm:text-xl">Describe a big change and Plotline suggests the milestones. Then mark where you are and see what comes next.</p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Link to="/create?ai=1" className={btnDark}>Build with AI</Link>
+              <Link to="/create?ai=1" className={btnDark}>Get a suggested path</Link>
               <Link to="/create" className={textLink}>Create a plot yourself</Link>
               <a href="#how" className={textLink}>See how it works</a>
             </div>
@@ -843,7 +843,7 @@ const legalDocs = {
     description: "How Plotline handles information and local data.",
     intro: "Plotline is a browser-based tool for turning a major chapter or goal into a visual sequence of milestones. This policy explains what information the current version of Plotline handles.",
     sections: [
-      { id: "what-we-store", title: "What we store", body: "Your plots are stored in your browser using local storage. They may include chapter names, descriptions, dates, milestone titles, notes, and progress states that you enter. Plotline AI runs in your browser and does not send your prompt or plot to a server. If that changes, this policy will be updated before it does." },
+      { id: "what-we-store", title: "What we store", body: "Your plots are stored in your browser using local storage. They may include chapter names, descriptions, dates, milestone titles, notes, and progress states that you enter. The planning assistant uses built-in rules in your browser. It does not send your prompt or plot to a server. If that changes, this policy will be updated before it does." },
       { id: "what-we-collect", title: "What we collect", body: "Plotline does not require an account, collect a name or email address for this feature, or use advertising trackers. We do not operate a backend database for your plots, and no prompts or plot details are sent to an AI provider." },
       { id: "your-responsibility", title: "Your responsibility", body: "Because plot data is stored locally, clearing browser storage, using a different browser or device, or certain browser privacy settings may remove access to saved plots. Do not use Plotline as the sole record for critical information." },
       { id: "changes", title: "Changes", body: "This policy will be updated before any AI provider, server-side processing, analytics, or other service changes how information is handled." },
@@ -985,11 +985,11 @@ function CreatePlot({ onCreate }: { onCreate: (plot: Plotline) => void }) {
 
       <section className="mt-8 flex flex-col gap-4 border-2 border-ink bg-lime p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="max-w-[48ch]">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em]">Plotline AI</span>
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[.1em]">Plotline planning assistant</span>
           <h2 className="mt-2 font-display text-2xl font-bold tracking-[-.04em]">Start with the idea, not a blank form.</h2>
           <p className="mt-2 text-sm text-ink/75">Describe what you want to do and get a milestone plan you can make your own.</p>
         </div>
-        <button type="button" className={cn(btnDark, "flex-none")} onClick={() => setAiOpen(true)}>Build with AI</button>
+        <button type="button" className={cn(btnDark, "flex-none")} onClick={() => setAiOpen(true)}>Get a suggested path</button>
       </section>
 
       <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,.7fr)] lg:gap-[5vw]">
@@ -1292,7 +1292,7 @@ function PlotPage({
               <p className="mt-2 text-ink/70">Select a milestone to change where you are. Use the arrows to reorder, or drag the handle on a computer.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Adjust with AI</button>
+              <button type="button" className={cn(btnDark, "min-h-10 px-3")} onClick={() => setAiOpen(true)}>Rework my path</button>
               <button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/60 hover:text-[#b00020]" onClick={deletePlot}><Trash2 size={15} /> Delete plot</button>
             </div>
           </div>
