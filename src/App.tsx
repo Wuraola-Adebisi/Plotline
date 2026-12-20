@@ -71,7 +71,7 @@ function loadVersions(): PlotVersion[] {
     if (!saved) return [];
     const parsed: unknown = JSON.parse(saved);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((item): item is PlotVersion => !!item && typeof item === "object" && typeof item.id === "string" && typeof item.savedAt === "string" && Array.isArray(item.plots) && item.plots.every(isPlot)).slice(0, MAX_VERSION_SNAPSHOTS);
+    return parsed.filter((item): item is PlotVersion => !!item && typeof item === "object" && typeof item.id === "string" && typeof item.savedAt === "string" && Number.isFinite(Date.parse(item.savedAt)) && Array.isArray(item.plots) && item.plots.every(isPlot)).slice(0, MAX_VERSION_SNAPSHOTS);
   } catch {
     return [];
   }
@@ -84,6 +84,7 @@ function saveVersionSnapshot(plots: Plotline[]): PlotVersion[] {
   try {
     let bounded = next;
     while (bounded.length > 1 && JSON.stringify(bounded).length > 1_500_000) bounded = bounded.slice(0, -1);
+    if (JSON.stringify(bounded).length > 1_500_000) return existing;
     localStorage.setItem(VERSION_KEY, JSON.stringify(bounded));
     return bounded;
   } catch {
@@ -204,6 +205,8 @@ function isPlot(value: unknown): value is Plotline {
     typeof plot.id === "string" &&
     typeof plot.title === "string" &&
     typeof plot.startDate === "string" &&
+    (plot.favorite === undefined || typeof plot.favorite === "boolean") &&
+    (plot.archived === undefined || typeof plot.archived === "boolean") &&
     Array.isArray(plot.milestones) &&
     plot.milestones.every(isMilestone)
   );
