@@ -2,61 +2,69 @@
 
 Live: https://www.tryplotlinestudio.com
 
-Plotline turns a major goal or life change into a visual path of meaningful milestones. Create a path by hand or use the built-in planning assistant to generate an editable starting point. Each milestone can be upcoming, current or complete, and the path can be reordered as circumstances change.
+Delivery dates that stay honest when a client is late. Paste a proposal and Plotline builds a plan that marks every step waiting on the client. When something arrives late, only the steps after it move, and the client sees the new date and the reason on a shared link.
 
-## Current product behaviour
+## Run it
 
-- Plots are stored in the current browser using `localStorage`. There is no account, cloud sync or backend, so plots do not automatically move between browsers or devices.
-- The planning assistant uses built-in, browser-side rules. It is not connected to a generative AI model or external API.
-- Replanning preserves completed milestones. For unfinished milestones, it applies a suggested date adjustment based on the timing described by the user. Review all proposed dates before applying them.
-- The plot library supports searching, favourites, archiving, filtering by active/favourite/archived status, sorting and duplication.
-- Plotline keeps up to six recent browser-local recovery snapshots before changes. Restore a snapshot from the library's Recovery history; download JSON backups for durable copies outside the browser.
-- Plot changes can be undone and redone (up to 40 recent changes per open session) with the toolbar or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Undo history is session-only; browser-local recovery snapshots and portable JSON backups provide longer-term recovery.
-- Changes are written to browser storage immediately. The app reports when a save fails, but browser storage can still be cleared or unavailable.
-- Milestones can be added and edited from a plot timeline. A plot can also be exported as a readable Markdown file; the full library remains available as a versioned JSON backup.
-- Browser storage can be cleared by the user or browser. Export a JSON backup from Your plots and restore it in another browser when needed. Keep backup files private and store an independent copy of information that must not be lost.
+Needs Node.js 22.12 or newer.
 
-## Run locally
-
-Use Node.js 22.12 or newer.
-
-Copy `.env.example` to `.env` and set `VITE_SITE_URL` to the canonical public origin before building for a different domain.
-
-```bash
+```powershell
 npm install
 npm run dev
 ```
 
-- `npm run build` type-checks the project and writes a production build to `dist`.
-- `npm run lint` runs ESLint.
+The site and the API run together. Projects are saved in `plotline.db`, a local SQLite file that Git ignores. No keys are needed.
 
-## Routes
-
-| Path | Page |
+| Command | What it does |
 | --- | --- |
-| `/` | Public product homepage |
-| `/create` | Create a plot |
-| `/plots` | Browser-local plot library with search, filters, favourites, archive, recovery history and backup/restore |
-| `/plot/:id` | A plot timeline with milestone editing, reordering and Markdown export |
-| `/privacy`, `/terms` | Legal pages |
-| `/contact/` | Public contact page |
+| `npm test` | Tests the schedule, the reader and the API |
+| `npm run lint` | Runs ESLint |
+| `npm run build` | Checks types and builds to `dist` |
+| `npm run preview` | Serves the build with the API |
+| `npm run stats` | Shows how many steps were read correctly, plus agreed and shared projects |
 
-## Stack
+## How it works
 
-React 19, TypeScript, Vite, React Router, Tailwind CSS v4 and lucide-react. Design tokens and the font stack are in `src/index.css`.
+| Part | Where | Notes |
+| --- | --- | --- |
+| Reader | `shared/read/` | Turns a proposal into steps, and a client's message into a new date. The test reader uses rules |
+| Quote check | `shared/read/check.ts` | A step has to quote the proposal. If the line is not there, it is marked as a suggestion |
+| Schedule | `shared/schedule.ts` | Works out dates and who moved delivery. Plain arithmetic, never a model |
+| Update | `shared/message.ts` | Drafts the message to the client from the schedule |
+| Plan line | `src/components/PlotLine.tsx` | Draws the project as one line that passes between you and the client |
+| Client page | `src/components/ClientView.tsx` | What the client needs to do, the delivery date, why it moved and progress |
+| API | `server/app.ts` | One handler, used by Vite locally and by `api/index.ts` on Vercel |
+| Database | `server/db.ts` | Creates its own tables on first use |
 
-## Maintenance
+### How delays are split
 
-GitHub Actions runs lint, a production build and an npm vulnerability report on pull requests. Dependabot checks npm packages and GitHub Actions weekly. Compatible dependency security fixes are kept in the lockfile.
+The project is replayed in the order things finished. Each step is charged only with the working days it moved delivery itself, so nobody is charged for a delay they inherited. The parts always add up to the total, and a test checks that on 300 random projects. When a client marks work as sent, their clock stops until it is accepted or sent back. A client can also pick a new date, and sees the delivery each date leads to first.
 
-## Deployment and SEO
+## The test reader
 
-Deployed on Vercel. `vercel.json` rewrites client-side routes to `index.html`, allowing direct visits and refreshes on application routes.
+There is no language model yet. The test reader uses rules and works best when a proposal lists one step per line. It misses steps buried in long paragraphs. The site says so in its questions section.
 
-The homepage has static title, description, canonical, Open Graph and Twitter metadata in `index.html`. The React app updates route metadata after navigation. Set `VITE_SITE_URL` at build time if deploying to a different canonical domain. The sitemap lists public pages only. Personal plot routes, create/library screens and legal routes are marked noindex.
+`npm run stats` shows the share of steps people kept exactly as read. Use it to compare any new reader. To see live numbers, put the Turso values in `.env` first.
 
-Note: this is a client-rendered Vite application. Search and social crawlers that do not execute JavaScript will only see the static homepage metadata on client-side routes. Full per-route crawler-visible metadata requires prerendering or server-side rendering.
+## Connecting Amazon Bedrock
 
-## Public contact page
+`server/bedrock.ts` holds the prompts, the answer formats and the steps. The network call is not written yet. Everything after the reader stays the same.
 
-The public contact page is available at `https://www.tryplotlinestudio.com/contact/`. It uses `scripts/prerender-contact.mjs` after the Vite build to emit crawler-readable HTML, page-specific metadata, canonical and Open Graph URLs, Twitter metadata, and ContactPage structured data. The page is included in `public/sitemap.xml`. Contact email: `contact@tryplotlinestudio.com`.
+Add accounts and a usage limit per account first, because every read will cost money. Update the privacy page and the "Is this AI?" answer in the same release.
+
+## Deploying to Vercel
+
+Vercel wipes the disk between requests, so a local SQLite file cannot hold data there. Create a hosted SQLite database with Turso and set these for Production and Preview:
+
+- `TURSO_DATABASE_URL`
+- `TURSO_AUTH_TOKEN`
+- `VITE_SITE_URL`
+
+Open `/api/health` after the deploy. It returns `{"ok":true}` when the database is connected. Without a database the homepage and sample project still work, and saving shows a clear message.
+
+## Limits of this version
+
+- No accounts. A cookie ties projects to one browser, and a private link opens them on another device.
+- No email. You copy the update and send it yourself.
+- No rate limit on the API.
+- Up to 60 steps in a project and 100 projects in a workspace.

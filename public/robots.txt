@@ -1,4 +1,7 @@
 User-agent: *
+Disallow: /api/
+Disallow: /p/
+Disallow: /project/
 Allow: /
 
 Sitemap: https://www.tryplotlinestudio.com/sitemap.xml

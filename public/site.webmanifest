@@ -1,3 +1,1 @@
-{
-  "name":"Plotline","short_name":"Plotline","start_url":"/","display":"standalone","background_color":"#F6F0E7","theme_color":"#FF4D00","description":"Turn a big, messy chapter into a path you can actually move through.","icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml"}]
-}
+{"name":"Plotline","short_name":"Plotline","start_url":"/","display":"standalone","background_color":"#ffffff","theme_color":"#ffffff","description":"Delivery dates that stay honest when a client is late.","icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml"}]}

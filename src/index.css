@@ -1,108 +1,132 @@
 @import "tailwindcss";
+@import "@fontsource-variable/syne/wght.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
 
 @theme static {
-  --color-ink: #171414;
-  --color-smoke: #100c0b;
-  --color-paper: #f6f0e7;
-  --color-cream: #fff9ef;
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+
+  /* White, black and orange. Orange always means the client's side. */
+  --color-paper: #ffffff;
+  --color-ink: #141414;
+  --color-ink-soft: #565656;
+  --color-line: #d4d4d4;
+  --color-mist: #f4f4f4;
   --color-orange: #ff4d00;
-  --color-lime: #d7f84a;
-  --color-blue: #4255ff;
-  --color-pink: #ff75b5;
-  --color-line: rgb(23 20 20 / 0.18);
+  --color-orange-soft: #ffe6db;
 
-  --font-sans: "Space Grotesk", system-ui, sans-serif;
-  --font-display: "Syne", "Space Grotesk", sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
+  --font-sans: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-display: "Syne Variable", "Space Grotesk Variable", sans-serif;
 
-  --animate-rise-in: rise-in 0.7s both cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-float-in: float-in 0.9s 0.1s both cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-node-in: node-in 0.5s both;
-  --animate-pattern-drift: pattern-drift 18s linear infinite;
-  --animate-pattern-drift-reverse: pattern-drift 18s linear infinite reverse;
-  --animate-bob: bob 4s ease-in-out infinite;
-  --animate-pulse-ring: pulse-ring 2.2s ease-out infinite;
+  --text-meta: 0.9375rem;
+  --text-meta--line-height: 1.45;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.45vw, 1.375rem);
+  --text-lead--line-height: 1.5;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.2;
+  --text-h2: clamp(1.75rem, 1.3rem + 1.9vw, 3rem);
+  --text-h2--line-height: 1;
+  --text-h1: clamp(2.375rem, 1.35rem + 3.9vw, 5.25rem);
+  --text-h1--line-height: 0.96;
 
-  @keyframes rise-in {
-    from { opacity: 0; transform: translateY(24px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes float-in {
-    from { opacity: 0; transform: translateY(30px) rotate(2deg); }
-    to { opacity: 1; transform: translateY(0) rotate(0); }
-  }
-  @keyframes node-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes pattern-drift {
-    from { background-position: 0 0; }
-    to { background-position: 72px 36px; }
-  }
-  @keyframes bob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-9px); }
-  }
-  @keyframes pulse-ring {
-    0%, 45% { opacity: 0.65; transform: scale(0.8); }
-    100% { opacity: 0; transform: scale(1.25); }
-  }
+  --radius-control: 0.875rem;
+  --radius-panel: 1.5rem;
+  --radius-pill: 999px;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Horizontal padding shared by full-width sections and the header/footer bars. */
-@utility px-section {
-  padding-inline: clamp(20px, 7vw, 100px);
+@utility gutter {
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
 }
-@utility px-bar {
-  padding-inline: clamp(20px, 7vw, 100px);
+@utility section-y {
+  padding-block: clamp(3.5rem, 8vw, 7rem);
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
   }
   body {
-    margin: 0;
     min-width: 320px;
-    min-height: 100vh;
-    overflow-x: hidden;
     background: var(--color-paper);
     color: var(--color-ink);
-    font: 16px/1.5 var(--font-sans);
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
   }
-  #root {
-    min-height: 100vh;
-    overflow-x: clip;
+  h1, h2 {
+    letter-spacing: -0.035em;
   }
   h1, h2, h3 {
+    text-wrap: balance;
     overflow-wrap: break-word;
   }
-  button, a {
-    -webkit-tap-highlight-color: transparent;
+  /* The slider is drawn like the plan: an orange line with a round handle. */
+  input[type="range"] {
+    appearance: none;
+    background: transparent;
+    cursor: grab;
   }
-  button:not(:disabled) {
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-orange) var(--fill, 50%), var(--color-line) var(--fill, 50%));
+  }
+  input[type="range"]::-moz-range-track {
+    height: 0.625rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--color-orange) var(--fill, 50%), var(--color-line) var(--fill, 50%));
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 2rem;
+    height: 2rem;
+    margin-top: -0.6875rem;
+    border: 0.375rem solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-paper);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 0.375rem solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-paper);
+  }
+  button:not(:disabled), summary, select {
     cursor: pointer;
   }
-  button:disabled {
-    cursor: not-allowed;
-  }
   ::selection {
-    background: var(--color-lime);
+    background: var(--color-orange);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 3px solid var(--color-blue);
+    outline: 3px solid var(--color-ink);
+    box-shadow: 0 0 0 3px var(--color-paper);
     outline-offset: 3px;
+  }
+  dialog {
+    margin: auto;
+  }
+  dialog::backdrop {
+    background: rgb(20 20 20 / 0.65);
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-      scroll-behavior: auto !important;
       animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
