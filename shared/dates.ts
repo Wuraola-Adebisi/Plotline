@@ -50,6 +50,8 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   return (date: string) => formatter.format(at(date));
 };
 export const shortDate = format({ month: "short", day: "numeric" });
+export const monthName = format({ month: "long" });
+export const dayName = format({ weekday: "long" });
 export const dayDate = format({ weekday: "short", month: "short", day: "numeric" });
 export const longDate = format({ weekday: "long", month: "long", day: "numeric", year: "numeric" });
 export const count = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`;

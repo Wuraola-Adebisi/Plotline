@@ -12,8 +12,7 @@
     "stats": "tsx --env-file-if-exists=.env scripts/stats.ts"
   },
   "dependencies": {
-    "@fontsource-variable/space-grotesk": "^6.0.1",
-    "@fontsource-variable/syne": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.1",
     "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.3.3",
     "clsx": "^2.1.1",
