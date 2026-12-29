@@ -271,15 +271,17 @@ async function route(request: Request, path: string[]): Promise<Response> {
     if (!step) throw new HttpError(404, "This step is no longer in the plan.");
     const today = todayFrom(input.today);
     if ("doneOn" in input) {
-      if (input.doneOn !== null && (!isDate(input.doneOn) || input.doneOn > today)) throw new HttpError(422, "Choose today or an earlier date.");
-      step.doneOn = input.doneOn;
+      const doneOn = isDate(input.doneOn) ? input.doneOn : null;
+      if (input.doneOn !== null && (!doneOn || doneOn > today)) throw new HttpError(422, "Choose today or an earlier date.");
+      step.doneOn = doneOn;
       step.expectedOn = null;
       if (input.doneOn === null) step.sentOn = null;
     }
     if ("expectedOn" in input) {
-      if (input.expectedOn !== null && (!isDate(input.expectedOn) || input.expectedOn < today)) throw new HttpError(422, "Choose today or a later date.");
+      const expectedOn = isDate(input.expectedOn) ? input.expectedOn : null;
+      if (input.expectedOn !== null && (!expectedOn || expectedOn < today)) throw new HttpError(422, "Choose today or a later date.");
       if (step.doneOn) throw new HttpError(422, "This step is already done.");
-      step.expectedOn = input.expectedOn;
+      step.expectedOn = expectedOn;
     }
     // Sends the step back when what arrived was not complete.
     if (input.sentOn === null) step.sentOn = null;
